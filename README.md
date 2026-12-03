@@ -67,4 +67,4 @@ Ayarlar → **Manuel yedek → Dışa aktar** bir JSON dosyası verir; **İçe a
 
 ## Bilgisayarda deneme
 `python -m http.server 8765 --bind 127.0.0.1` ile klasörü sun, `http://localhost:8765` adresini aç (`http://localhost:8765` OAuth istemcisinde yetkili kaynak olduğundan Drive bağlantısı da çalışır).
-Değişiklikleri yayınlamak: `git push` → GitHub Pages birkaç dakikada günceller. Çevrimdışı önbellek yüzünden eski sürüm görürsen sayfayı bir kez daha yenile; `sw.js` içindeki `CACHE` adını artırmak da günceller.
+Değişiklikleri yayınlamak: `index.html` içindeki `?v=` sürümünü ve `sw.js` içindeki `CACHE` adını artır → `git push` → GitHub Pages birkaç dakikada günceller. Böylece tarayıcılar eski CSS/JS kopyasını kullanmaz.

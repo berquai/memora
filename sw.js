@@ -4,7 +4,7 @@
  * Google (giriş ve Drive) isteklerine hiç dokunulmaz; çevrimdışıyken eşitleme bekler,
  * bağlantı gelince sync.js kendisi gönderir.
  */
-const CACHE = 'takecare-v9';
+const CACHE = 'takecare-v10';
 const SHELL = ['./', 'index.html', 'gizlilik.html', 'manifest.webmanifest', 'assets/styles.css', 'assets/config.js', 'assets/app.js', 'assets/sync.js', 'assets/icon.svg'];
 
 self.addEventListener('install', e => {
@@ -29,7 +29,8 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;
   e.respondWith((async () => {
     try {
-      const res = await fetch(req);
+      // no-cache: tarayıcının HTTP önbelleği yerine sunucuya sorar (GitHub Pages 10 dk önbellekletiyor)
+      const res = await fetch(req, { cache: 'no-cache' });
       if (res.ok) (await caches.open(CACHE)).put(req, res.clone());
       return res;
     } catch {

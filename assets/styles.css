@@ -454,6 +454,7 @@ footer a { color: inherit; cursor: pointer; text-decoration: underline; text-und
 .iletisim .btn { text-decoration: none; white-space: nowrap; }
 
 /* Alt bilgi: Instagram damgası */
-footer .ig-damga { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); text-decoration: none; font-weight: 600; vertical-align: middle; transition: color .15s, border-color .15s; }
-footer .ig-damga:hover { color: var(--accent); border-color: var(--accent); }
+footer .ig-damga { display: inline-flex; align-items: center; gap: 7px; margin-left: 12px; padding: 7px 14px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 600; font-size: 13px; vertical-align: middle; box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent); transition: background .15s; }
+footer .ig-damga svg { width: 16px; height: 16px; }
+footer .ig-damga:hover { background: color-mix(in srgb, var(--accent) 88%, #fff); }
 @media (max-width: 560px) { footer .ig-damga { margin: 8px 0 0; } footer { display: flex; flex-direction: column; align-items: center; } }

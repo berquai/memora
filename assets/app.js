@@ -1159,7 +1159,7 @@
           <div>${icon('i-cloud-check')}Cihazlar arası senkron</div>
           <div>${icon('i-cloud-off')}Çevrimdışı çalışma</div>
         </div>
-        <div class="dev">Bu uygulama<br><b>Berkay Çelik</b><br>tarafından geliştirilmiştir.</div>
+        <div class="dev">Bu uygulama <b>Berkay Çelik</b> tarafından geliştirilmiştir. Ücretsiz, reklamsız ve sınırsızdır.</div>
         <div class="iletisim">
           <div><b>Her türlü geri bildirim beni mutlu eder</b>
             <span>Görüşünü, önerini ya da fark ettiğin bir hatayı paylaşırsan uygulamayı birlikte daha iyi hâle getirebiliriz.</span></div>

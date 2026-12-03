@@ -404,7 +404,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 .about h2 span { color: var(--accent); }
 .about .ver { display: inline-block; margin: 8px 0 14px; padding: 3px 10px; border-radius: 999px; background: var(--surface-3); font-size: 12px; font-weight: 600; color: var(--muted); }
 .about p { color: var(--muted); line-height: 1.6; margin: 0 auto 10px; max-width: 420px; }
-.about .dev { margin-top: 18px; padding: 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+.about .dev { text-align: left; line-height: 1.5; margin-top: 18px; padding: 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
 .about .dev b { color: var(--text); font-size: 15px; }
 .feat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; margin: 16px 0 4px; }
 .feat div { display: flex; gap: 8px; align-items: center; font-size: 12.5px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
@@ -452,3 +452,8 @@ footer a { color: inherit; cursor: pointer; text-decoration: underline; text-und
 .iletisim > div { display: grid; gap: 2px; flex: 1 1 220px; font-size: 13px; }
 .iletisim > div span { color: var(--muted); line-height: 1.45; }
 .iletisim .btn { text-decoration: none; white-space: nowrap; }
+
+/* Alt bilgi: Instagram damgası */
+footer .ig-damga { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); text-decoration: none; font-weight: 600; vertical-align: middle; transition: color .15s, border-color .15s; }
+footer .ig-damga:hover { color: var(--accent); border-color: var(--accent); }
+@media (max-width: 560px) { footer .ig-damga { margin: 8px 0 0; } footer { display: flex; flex-direction: column; align-items: center; } }

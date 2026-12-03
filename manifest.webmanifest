@@ -1,0 +1,14 @@
+{
+  "name": "TakeCar-e",
+  "short_name": "TakeCar-e",
+  "description": "Araç tarih, km ve masraf takibi",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#2f6bff",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

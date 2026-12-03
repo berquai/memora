@@ -1,0 +1,11 @@
+# Kişisel veriler — asla repoya girmez
+takecare-verileri.json
+takecare-yedek-*.json
+*.ics
+
+# Bu klasördeki başka projeler / yerel dosyalar
+TiniPlayer/
+*.lnk
+.claude/
+desktop.ini
+Thumbs.db

@@ -1,0 +1,12 @@
+rules_version = '2';
+// TakeCar-e — Firestore güvenlik kuralları (Firebase projesi: take-care)
+// Her kullanıcı yalnızca kendi users/{uid} ağacını okuyup yazabilir; başka her şey kapalı.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{collection}/{docId} {
+      allow read, write: if request.auth != null
+                         && request.auth.uid == uid
+                         && collection in ['vehicles', 'items', 'meta'];
+    }
+  }
+}

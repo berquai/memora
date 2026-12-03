@@ -1160,7 +1160,7 @@
           <div>${icon('i-cloud-off')}Çevrimdışı çalışma</div>
         </div>
         <div class="dev">Bu uygulama<br><b>Berkay Çelik</b><br>tarafından geliştirilmiştir.</div>
-        <p style="font-size:12px;margin-top:14px">© ${Math.max(APP.year, today().getFullYear())} Berkay Çelik · Tüm hakları saklıdır. · <a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik</a></p>
+        <p style="font-size:12px;margin-top:14px">© ${Math.max(APP.year, today().getFullYear())} Berkay Çelik · Tüm hakları saklıdır.<br><a href="https://www.instagram.com/berkay.celik52/" target="_blank" rel="noopener">Instagram @berkay.celik52</a> · <a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik</a></p>
       </div>`,
     });
   }

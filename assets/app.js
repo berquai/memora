@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'TakeCar-e', version: '2.3.1', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'TakeCar-e', version: '2.3.2', author: 'Berkay Çelik', year: 2026 };
   const LS_KEY = 'takecare.data';
   const CFG = window.TAKECARE_CONFIG || {};
   const IS_WEB = /^https?:$/.test(location.protocol);
@@ -1489,10 +1489,11 @@
           <div>${icon('i-refresh')}Tek tıkla dönem yenileme</div>
           <div>${icon('i-gauge')}Km'ye göre bakım tahmini</div>
           <div>${icon('i-chart')}Gider raporu</div>
+          <div>${icon('i-bell')}Yaklaşan tarih bildirimi</div>
           <div>${icon('i-cal')}Google Takvim entegrasyonu</div>
-          <div>${icon('i-palette')}6 farklı tema</div>
           <div>${icon('i-cloud-check')}Cihazlar arası senkron</div>
           <div>${icon('i-cloud-off')}Çevrimdışı çalışma</div>
+          <div>${icon('i-palette')}6 farklı tema</div>
         </div>
         <div class="dev">Bu uygulama <b>Berkay Çelik</b> tarafından geliştirilmiştir. Ücretsiz, reklamsız ve sınırsızdır.</div>
         <div class="iletisim">

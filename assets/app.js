@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'TakeCar-e', version: '2.3.0', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'TakeCar-e', version: '2.3.1', author: 'Berkay Çelik', year: 2026 };
   const LS_KEY = 'takecare.data';
   const CFG = window.TAKECARE_CONFIG || {};
   const IS_WEB = /^https?:$/.test(location.protocol);
@@ -483,7 +483,10 @@
       return;
     }
     const showPlate = S.view.mod !== 'arac' || S.view.vehicle === 'all';
-    wrap.innerHTML = `<div class="grid">${list.map((x, i) => x.ev.gen ? genCardHTML(x, i) : cardHTML(x, showPlate, i)).join('')}</div>`;
+    // Kartların giriş animasyonu yalnızca görünüm değiştiğinde (sekme, araç, filtre) oynar; arka plan güncellemelerinde ekran kıpırdamaz
+    const viewKey = [S.view.mod, S.view.vehicle, S.view.filter, S.view.sort].join('|');
+    const anim = viewKey !== S.lastGridKey; S.lastGridKey = viewKey;
+    wrap.innerHTML = `<div class="grid${anim ? '' : ' no-anim'}">${list.map((x, i) => x.ev.gen ? genCardHTML(x, i) : cardHTML(x, showPlate, i)).join('')}</div>`;
   }
 
   const RING_C = 238.76;
@@ -1304,7 +1307,12 @@
     const prev = S.sync.state;
     S.sync = { ...S.sync, note: '', ...s };
     paintSync(); refreshSettings();
-    if (prev !== S.sync.state && (prev === 'signedout' || S.sync.state === 'signedout' || S.sync.state === 'error' || prev === 'connecting')) render();
+    // Sayfayı yalnızca senkron durumuna bağlı içerik (uyarı şeridi, "Drive'a bağlan" düğmesi) gerçekten değiştiyse yeniden çiz.
+    // Arka plandaki dakikalık eşitlemede "eşitleniyor → eşit" geçişi yalnızca üstteki bulut simgesini değiştirir.
+    if (prev !== S.sync.state) {
+      const key = st => { const keep = S.sync.state; S.sync.state = st; const k = bannerHTML() + (st === 'signedout'); S.sync.state = keep; return k; };
+      if (key(prev) !== key(S.sync.state)) render();
+    }
   }
   /** Drive’dan gelen veriyi uygular; yalnızca bu cihaza ait ayarlar korunur. */
   function applyRemote(d) {

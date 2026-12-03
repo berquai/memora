@@ -566,3 +566,5 @@ footer .ig-damga:hover { background: color-mix(in srgb, var(--accent) 88%, #fff)
 @media (max-width: 400px) { .cat-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 340px) { .brand-name { display: none; } }
 @media (hover: none) { .card:hover { transform: none; box-shadow: var(--shadow); border-color: var(--border); } }
+.grid.no-anim .card { animation: none; }
+.grid.no-anim .ring .bar { transition: none; }

@@ -433,7 +433,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 
 /* Alt bilgi */
 footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 20px 26px; }
-footer a { color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+footer a { color: inherit; cursor: pointer; text-decoration: none; }
+footer a:hover { color: var(--text); }
 
 /* Duyarlı */
 @media (max-width: 860px) {

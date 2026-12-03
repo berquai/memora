@@ -1,12 +1,14 @@
 rules_version = '2';
-// TakeCar-e — Firestore güvenlik kuralları (Firebase projesi: take-care)
-// Her kullanıcı yalnızca kendi users/{uid} ağacını okuyup yazabilir; başka her şey kapalı.
+// TakeCar-e — Firestore güvenlik kuralları (Firebase projesi: take-care-2b3da)
+// Uygulama artık Google Drive ile eşitliyor; Firestore yalnızca 3 Aralık 2026 taşımasının
+// yedeği olarak duruyor. Yalnızca sahibin hesabı okuyabilir; yeni yazma kapalı.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid}/{collection}/{docId} {
-      allow read, write: if request.auth != null
-                         && request.auth.uid == uid
-                         && collection in ['vehicles', 'items', 'meta'];
+      allow read: if request.auth != null
+                  && request.auth.uid == 'f88ELvvYHvceiCLMor2dDEuhd8E3'
+                  && uid == request.auth.uid;
+      allow write: if false;
     }
   }
 }

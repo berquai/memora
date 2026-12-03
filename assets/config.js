@@ -1,18 +1,13 @@
 /*
  * TakeCar-e yapılandırması.
- * Firebase web yapılandırması gizli değildir; erişimi Firestore güvenlik kuralları korur
- * (her kullanıcı yalnızca users/{kendi uid}/ altını okuyup yazabilir).
+ * Google OAuth istemci kimliği gizli değildir; her web uygulamasının sayfasında görünür.
+ * Yalnızca aşağıdaki yetkili adreslerden kullanılabilir ve yalnızca "drive.file" izni ister:
+ * uygulama kullanıcının Drive'ında yalnızca kendi oluşturduğu dosyayı görebilir.
  */
 window.TAKECARE_CONFIG = {
   // Uygulamanın yayınlandığı adres (GitHub Pages)
   onlineUrl: 'https://berquai.github.io/take-care/',
-  // Firebase konsolu → Proje ayarları → Web uygulaması yapılandırması (proje: take-care)
-  firebase: {
-    apiKey: 'AIzaSyB87pD4TXdXlnaVAJ6_5fipsw2JI1aLtwc',
-    authDomain: 'take-care-2b3da.firebaseapp.com',
-    projectId: 'take-care-2b3da',
-    storageBucket: 'take-care-2b3da.firebasestorage.app',
-    messagingSenderId: '193998766064',
-    appId: '1:193998766064:web:ace0adfaba55a495bda735',
-  },
+  // Google Cloud projesi take-care-2b3da → Google Auth Platform → Clients → "TakeCar-e Web"
+  // Yetkili JavaScript kaynakları: https://berquai.github.io, http://localhost:8765
+  googleClientId: '193998766064-1oj17gd5pfl4mom06dtle9evki2ca0oq.apps.googleusercontent.com',
 };

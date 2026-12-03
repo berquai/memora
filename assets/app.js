@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'TakeCar-e', version: '2.0.0', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'TakeCar-e', version: '2.1.0', author: 'Berkay Çelik', year: 2026 };
   const LS_KEY = 'takecare.data';
   const CFG = window.TAKECARE_CONFIG || {};
   const IS_WEB = /^https?:$/.test(location.protocol);
@@ -105,8 +105,7 @@
   function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(S.data)); } catch (e) { console.warn(e); } }
   function save() {
     S.data.updatedAt = Date.now(); saveLocal();
-    if (window.TCSync && window.TCSync.live) window.TCSync.push();
-    else if (localStorage.getItem('takecare.sync')) { try { localStorage.setItem('takecare.dirty', '1'); } catch { } }
+    if (window.TCSync) window.TCSync.changed();
   }
 
   const vehicleById = id => S.data.vehicles.find(v => v.id === id);
@@ -201,10 +200,10 @@
   function bannerHTML() {
     const st = S.sync.state, has = S.data.vehicles.length > 0;
     if (!IS_WEB && ONLINE_URL) {
-      return `<div class="banner">${icon('i-cloud-off')}<div class="grow">Bu sürüm bilgisayardaki dosyadan açıldı ve yalnızca bu tarayıcıda saklıyor. Google ile giriş ve cihazlar arası senkron <b>online sürümde</b>.</div>${has ? `<button class="btn sm primary" data-act="move-online">${icon('i-upload')}Verilerimi online sürüme taşı</button>` : `<a class="btn sm primary" href="${esc(ONLINE_URL)}">Online sürümü aç</a>`}</div>`;
+      return `<div class="banner">${icon('i-cloud-off')}<div class="grow">Bu sürüm bilgisayardaki dosyadan açıldı ve yalnızca bu tarayıcıda saklıyor. Google Drive senkronu <b>online sürümde</b>.</div>${has ? `<button class="btn sm primary" data-act="move-online">${icon('i-upload')}Verilerimi online sürüme taşı</button>` : `<a class="btn sm primary" href="${esc(ONLINE_URL)}">Online sürümü aç</a>`}</div>`;
     }
     if (st === 'signedout' && has && !S.data.settings.syncBannerDismissed) {
-      return `<div class="banner">${icon('i-cloud-off')}<div class="grow">Verilerin şu an yalnızca bu cihazda. Google ile giriş yaparsan buluta taşınır ve tüm cihazlarında kendiliğinden senkron olur.</div><button class="btn sm primary" data-act="sign-in">${icon('i-google')}Google ile giriş yap</button><button class="btn sm ghost icon" data-act="dismiss-banner" title="Kapat">${icon('i-x')}</button></div>`;
+      return `<div class="banner">${icon('i-cloud-off')}<div class="grow">Verilerin şu an yalnızca bu cihazda. Google Drive’ına bağlarsan kendi Drive’ında saklanır ve tüm cihazlarında kendiliğinden senkron olur.</div><button class="btn sm primary" data-act="sign-in">${icon('i-google')}Google Drive’a bağlan</button><button class="btn sm ghost icon" data-act="dismiss-banner" title="Kapat">${icon('i-x')}</button></div>`;
     }
     if (st === 'error' && S.sync.error) {
       return `<div class="banner">${icon('i-alert')}<div class="grow">${esc(S.sync.error)}</div><button class="btn sm" data-act="settings">Ayrıntılar</button></div>`;
@@ -219,7 +218,7 @@
       <p>Başlamak için ilk aracını ekle. Muayene, sigorta, MTV ve bakım tarihlerini hızlıca girebilirsin.</p>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
         <button class="btn primary" data-act="add-vehicle">${icon('i-plus')}İlk aracını ekle</button>
-        ${S.sync.state === 'signedout' ? `<button class="btn" data-act="sign-in">${icon('i-google')}Google ile giriş yap</button>` : ''}
+        ${S.sync.state === 'signedout' ? `<button class="btn" data-act="sign-in">${icon('i-google')}Google Drive’a bağlan</button>` : ''}
         <button class="btn" data-act="import-json">${icon('i-upload')}Yedekten / veri dosyasından yükle</button>
       </div></div>`;
   }
@@ -951,15 +950,16 @@
     try { new Notification('TakeCar-e hatırlatma', { body, icon: 'assets/icon.svg', tag: 'takecare-daily' }); } catch (e) { console.warn(e); }
   }
 
-  /* ================= Bulut senkronu köprüsü (assets/sync.js ile) ================= */
+  /* ================= Google Drive senkronu köprüsü (assets/sync.js ile) ================= */
   const LOCAL_SETTINGS = ['lastVehicle', 'syncBannerDismissed'];
   const SYNC_UI = {
     local:      { icon: 'i-cloud-off',   text: 'Yalnızca bu cihazda' },
     noload:     { icon: 'i-cloud-off',   text: 'Senkron yüklenemedi — bu cihazda saklanıyor' },
-    connecting: { icon: 'i-cloud',       text: 'Buluta bağlanıyor…' },
-    signedout:  { icon: 'i-cloud-off',   text: 'Giriş yapılmadı — yalnızca bu cihazda' },
-    synced:     { icon: 'i-cloud-check', text: 'Senkronize' },
-    pending:    { icon: 'i-cloud',       text: 'Değişiklikler gönderiliyor…' },
+    connecting: { icon: 'i-cloud',       text: 'Google Drive ile eşitleniyor…' },
+    signedout:  { icon: 'i-cloud-off',   text: 'Drive’a bağlı değil — yalnızca bu cihazda' },
+    expired:    { icon: 'i-cloud',       text: 'Drive oturumu yenilenecek — herhangi bir yere dokunman yeterli' },
+    synced:     { icon: 'i-cloud-check', text: 'Google Drive ile eşit' },
+    pending:    { icon: 'i-cloud',       text: 'Değişiklikler Drive’a gönderilecek…' },
     offline:    { icon: 'i-cloud-off',   text: 'Çevrimdışı — değişiklikler bağlantı gelince gönderilecek' },
     error:      { icon: 'i-alert',       text: 'Senkron hatası' },
   };
@@ -980,7 +980,7 @@
     paintSync(); refreshSettings();
     if (prev !== S.sync.state && (prev === 'signedout' || S.sync.state === 'signedout' || S.sync.state === 'error' || prev === 'connecting')) render();
   }
-  /** Buluttan gelen veriyi uygular; yalnızca bu cihaza ait ayarlar korunur. */
+  /** Drive’dan gelen veriyi uygular; yalnızca bu cihaza ait ayarlar korunur. */
   function applyRemote(d) {
     const keep = Object.fromEntries(LOCAL_SETTINGS.map(k => [k, S.data.settings[k]]));
     const next = normalize({ ...d, settings: { ...(d.settings || {}), ...keep } });
@@ -1017,7 +1017,7 @@
       const has = S.data.vehicles.length || S.data.items.length;
       const ok = await confirmBox(`Bilgisayardaki eski sürümden <b>${fd.vehicles.length} araç, ${fd.items.length} kayıt</b> geldi.` +
         (has ? ' Bu cihazda zaten veri var; gelen veriler bunlarla <b>birleştirilecek</b> (aynı kayıtlarda gelen sürüm geçerli olur).' : ' Bu cihaza alınsın mı?') +
-        '<br><br>Sonrasında Google ile giriş yaptığında buluta kopyalanıp doğrulanacak. Eski sürümdeki veriler silinmez.', { ok: 'Aktar', title: 'Veri aktarımı' });
+        '<br><br>Sonrasında Google Drive’a bağladığında oraya kopyalanıp doğrulanacak. Eski sürümdeki veriler silinmez.', { ok: 'Aktar', title: 'Veri aktarımı' });
       if (!ok) return;
       try { localStorage.setItem('takecare.backup.handoff', JSON.stringify({ at: new Date().toISOString(), data: S.data })); } catch { }
       const byId = (a, b) => { const m = new Map(a.map(x => [x.id, x])); b.forEach(x => m.set(x.id, x)); return [...m.values()]; };
@@ -1026,7 +1026,7 @@
       save(); render();
       try { window.opener.postMessage({ type: 'takecare:done' }, '*'); } catch { }
       if (window.TCSync?.live) window.TCSync.verify('import');
-      else toast('Veriler alındı. Buluta taşımak için Google ile giriş yap.', { action: 'Giriş yap', onAction: () => window.TCSync?.signIn() });
+      else toast('Veriler alındı. Cihazlar arası senkron için Google Drive’a bağlan.', { action: 'Bağlan', onAction: () => window.TCSync?.signIn() });
     };
     addEventListener('message', onMsg);
     // file:// kaynağının origin'i "null" olduğundan hedef '*'; mesaj yalnızca hazır sinyalidir, veri içermez
@@ -1041,7 +1041,7 @@
         const fd = JSON.parse(await f.text());
         if (!Array.isArray(fd.vehicles)) throw new Error('Geçerli bir TakeCar-e dosyası değil');
         if (!Array.isArray(fd.items)) fd.items = [];
-        if (S.data.vehicles.length && !await confirmBox(`Yedekteki veriler (${fd.vehicles.length} araç, ${fd.items.length} kayıt) mevcut verilerin yerini alacak${window.TCSync?.live ? ' — bulutta ve diğer cihazlarında da' : ''}. Devam edilsin mi?`, { ok: 'Yükle' })) return;
+        if (S.data.vehicles.length && !await confirmBox(`Yedekteki veriler (${fd.vehicles.length} araç, ${fd.items.length} kayıt) mevcut verilerin yerini alacak${window.TCSync?.live ? ' — Drive’da ve diğer cihazlarında da' : ''}. Devam edilsin mi?`, { ok: 'Yükle' })) return;
         try { localStorage.setItem('takecare.backup.import', JSON.stringify({ at: new Date().toISOString(), data: S.data })); } catch { }
         const keep = Object.fromEntries(LOCAL_SETTINGS.map(k => [k, S.data.settings[k]]));
         S.data = normalize({ ...fd, settings: { ...(fd.settings || {}), ...keep } });
@@ -1065,18 +1065,18 @@
     let syncBox;
     if (sy.state === 'local') {
       syncBox = !IS_WEB
-        ? p('Bu sürüm bilgisayardaki dosyadan açıldı; Google girişi yalnızca online sürümde çalışır.') + (ONLINE_URL ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${S.data.vehicles.length ? `<button class="btn sm primary" data-s="move-online">${icon('i-upload')}Verilerimi online sürüme taşı</button>` : ''}<a class="btn sm" href="${esc(ONLINE_URL)}">Online sürümü aç</a></div>` : '')
-        : p('Bulut senkronu yapılandırılmamış. Veriler yalnızca bu cihazda saklanıyor.');
+        ? p('Bu sürüm bilgisayardaki dosyadan açıldı; Google Drive senkronu yalnızca online sürümde çalışır.') + (ONLINE_URL ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${S.data.vehicles.length ? `<button class="btn sm primary" data-s="move-online">${icon('i-upload')}Verilerimi online sürüme taşı</button>` : ''}<a class="btn sm" href="${esc(ONLINE_URL)}">Online sürümü aç</a></div>` : '')
+        : p('Drive senkronu yapılandırılmamış. Veriler yalnızca bu cihazda saklanıyor.');
     } else if (!u) {
-      syncBox = p(sy.state === 'noload' ? esc(sy.error) : 'Google ile giriş yaparsan kayıtların buluta taşınır; hangi cihazda girersen gir öbürlerinde kendiliğinden görünür. İnternet yokken de çalışır, bağlantı gelince gönderir.')
-        + (sy.state === 'signedout' ? `<button class="btn sm primary" data-s="sign-in" style="margin-bottom:10px">${icon('i-google')}Google ile giriş yap</button>` : '');
+      syncBox = p(sy.state === 'noload' ? esc(sy.error) : 'Google Drive’ına bağlarsan kayıtların <b>kendi Drive’ındaki</b> tek bir dosyada saklanır; aynı hesapla bağladığın her cihazda kendiliğinden görünür. Uygulamanın sunucusu yok, verilerini geliştirici dahil kimse görmez. İnternet yokken de çalışır, bağlantı gelince eşitler.')
+        + (sy.state === 'signedout' ? `<button class="btn sm primary" data-s="sign-in" style="margin-bottom:10px">${icon('i-google')}Google Drive’a bağlan</button>` : '');
     } else {
       syncBox = `<div class="vrow sync-row" data-state="${sy.state}" style="margin-bottom:10px">
           ${u.photo ? `<img class="avatar" src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : icon('i-cloud')}
           <div class="grow"><div class="t">${esc(u.name || u.email)}</div><div class="s">${esc(u.email)}</div>
           <div class="s sync-status">${icon(ui.icon)}${esc(sy.note || ui.text)}${sy.state === 'synced' && sy.lastSync ? ` · ${fmtAgo(sy.lastSync)}` : ''}</div></div>
-          <button class="btn sm" data-s="sync-now" title="Bulutla karşılaştır">${icon('i-refresh')}Şimdi doğrula</button>
-          <button class="btn sm ghost" data-s="sign-out">Çıkış yap</button></div>`
+          <button class="btn sm" data-s="sync-now" title="Drive’daki dosyayla karşılaştır">${icon('i-refresh')}Şimdi doğrula</button>
+          <button class="btn sm ghost" data-s="sign-out">Bağlantıyı kes</button></div>`
         + (sy.error && sy.state === 'error' ? p(`<span style="color:var(--danger)">${esc(sy.error)}</span>`) : '')
         + (sy.state === 'connecting' && sy.error ? p(esc(sy.error)) : '');
     }
@@ -1132,7 +1132,7 @@
             case 'test': try { new Notification('TakeCar-e', { body: 'Bildirimler çalışıyor 🚗', icon: 'assets/icon.svg' }); } catch (err) { toast('Bildirim gösterilemedi', { warn: true }); } return;
             case 'ics': return exportIcs(S.data.items.filter(i => vehicleById(i.vehicleId)), 'takecare-tum-kayitlar.ics');
             case 'reset':
-              if (!await confirmBox(`Tüm araçlar, kayıtlar ve geçmiş silinecek${window.TCSync?.live ? ' — <b>bulutta ve senkronlu tüm cihazlarında da</b>' : ''}. Bu işlem geri alınamaz; istersen önce Dışa aktar ile yedek al.`, { ok: 'Her şeyi sil', danger: true })) return;
+              if (!await confirmBox(`Tüm araçlar, kayıtlar ve geçmiş silinecek${window.TCSync?.live ? ' — <b>Drive’da ve senkronlu tüm cihazlarında da</b>' : ''}. Bu işlem geri alınamaz; istersen önce Dışa aktar ile yedek al.`, { ok: 'Her şeyi sil', danger: true })) return;
               try { localStorage.setItem('takecare.backup.reset', JSON.stringify({ at: new Date().toISOString(), data: S.data })); } catch { }
               S.data = { ...defaultData(), settings: { ...defaultData().settings, theme: S.data.settings.theme, syncBannerDismissed: S.data.settings.syncBannerDismissed } }; save(); closeModal(); render(); toast('Tüm veriler silindi'); return;
           }
@@ -1160,7 +1160,7 @@
           <div>${icon('i-cloud-off')}Çevrimdışı çalışma</div>
         </div>
         <div class="dev">Bu uygulama<br><b>Berkay Çelik</b><br>tarafından geliştirilmiştir.</div>
-        <p style="font-size:12px;margin-top:14px">© ${Math.max(APP.year, today().getFullYear())} Berkay Çelik · Tüm hakları saklıdır.</p>
+        <p style="font-size:12px;margin-top:14px">© ${Math.max(APP.year, today().getFullYear())} Berkay Çelik · Tüm hakları saklıdır. · <a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik</a></p>
       </div>`,
     });
   }
@@ -1184,7 +1184,7 @@
       case 'sel-vehicle': S.view.vehicle = id; S.data.settings.lastVehicle = id; saveLocal(); return render();
       case 'filter': S.view.filter = el.dataset.v; return render();
       case 'sort': S.view.sort = el.dataset.v; return render();
-      case 'sync': return (S.sync.state === 'signedout' && window.TCSync?.available) ? window.TCSync.signIn() : openSettings();
+      case 'sync': return ((S.sync.state === 'signedout' || S.sync.state === 'expired') && window.TCSync?.available) ? window.TCSync.signIn() : openSettings();
       case 'sign-in': return window.TCSync?.signIn();
       case 'move-online': return moveOnline();
       case 'import-json': return importJson();

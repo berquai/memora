@@ -1,6 +1,6 @@
 # 🚗 TakeCar-e
 
-Araçlarla ilgili tüm önemli tarihleri (MTV, muayene, trafik sigortası, kasko, bakım, lastik, akü…) tek ekranda toplayan kişisel takip uygulaması. Geri sayım, km'ye göre bakım tahmini, gider raporu ve Google Takvim desteği var. Berkay Çelik tarafından geliştirilmiştir.
+Araçlarla ilgili tüm önemli tarihleri (MTV, muayene, trafik sigortası, kasko, bakım, lastik, akü…) tek ekranda toplayan kişisel takip uygulaması. Araçlardan bağımsız **Diğer Hatırlatıcılar** bölümünde doğum günü, yıldönümü, davet/etkinlik, özel gün, ödeme/abonelik ve sağlık randevuları da tutulur; tekrar edenler her yıl/ay kendiliğinden yenilenir. Açılışta **Tümü** sekmesi iki bölümü birlikte gösterir. Geri sayım, km'ye göre bakım tahmini, gider raporu ve Google Takvim desteği (başlık, tarih, saat, yer ve tekrar dolu açılır) var. Berkay Çelik tarafından geliştirilmiştir.
 
 Tek sayfalık bir web uygulaması (PWA). Google Drive'a bağlayınca bütün cihazlar aynı verileri görür; internet yokken de çalışır.
 Uygulamanın sunucusu yoktur: her kullanıcının verisi **kendi Google Drive'ında** durur, geliştirici kimsenin verisini göremez.

@@ -209,36 +209,43 @@
     timer = setTimeout(() => { timer = null; sync(); }, DEBOUNCE);
   }
 
-  // Google erişim izni 1 saat geçerlidir; sunucusuz uygulamada ancak bir dokunuşla yenilenir.
-  // Süre dolmuşsa kullanıcının uygulamadaki ilk tıklamasında sessizce yenilenir.
-  let renewArmed = false, renewFailed = false;
+  // Google erişim izni 1 saat geçerlidir ve sunucusuz bir web uygulamasında yalnızca bir kullanıcı
+  // dokunuşuyla (açılır pencere izni) yenilenebilir. Bağlantı bir kez kurulduysa uygulamadaki ilk
+  // dokunuşta kendiliğinden yenilenir; hesap ve izin zaten verildiği için pencere açılıp hemen kapanır.
+  // Başarısız olursa kalıcı olarak vazgeçilmez: kısa bir aradan sonra bir sonraki dokunuşta yeniden denenir.
+  let renewArmed = false, renewBusy = false, renewAfter = 0;
   function armRenew() {
-    if (renewArmed || renewFailed || !connected()) return;
+    if (renewArmed || !connected()) return;
     renewArmed = true;
     document.addEventListener('click', onRenewClick, true);
   }
   function onRenewClick(ev) {
     if (!connected() || hasToken()) return disarm();
-    if (!gis || ev.target.closest?.('[data-act="sign-in"],[data-s="sign-in"],[data-s="sync-now"],[data-s="sign-out"]')) return;
-    disarm();
-    authorize(false).then(() => sync()).catch(e => { renewFailed = true; paint('error', 'Google Drive oturumu yenilenemedi: ' + e.message); });
+    if (!gis || renewBusy || Date.now() < renewAfter || !navigator.onLine) return;
+    if (ev.target.closest?.('[data-act="sign-in"],[data-s="sign-in"],[data-s="sync-now"],[data-s="sign-out"],[data-act="sync"]')) return;
+    renewBusy = true;
+    authorize(false).then(() => { disarm(); sync(); }).catch(e => {
+      renewAfter = Date.now() + 20000;
+      console.warn('Drive oturumu yenilenemedi:', e.message);
+      paint('expired', '');
+    }).finally(() => { renewBusy = false; });
   }
   function disarm() { renewArmed = false; document.removeEventListener('click', onRenewClick, true); }
 
   /* ---------- dışa açık ---------- */
   async function signIn() {
     if (!enabled) return TC.toast('Drive senkronu bu sürümde kullanılamıyor', { warn: true });
-    disarm(); renewFailed = false;
     const first = !connected();
     try {
       paint('connecting');
       await authorize(first);
       if (first) { await accountEmail(); writeJSON(BASE_KEY, null); }
-      await sync({ verify: true });
+      disarm();
+      await sync({ verify: first });
       startPolling();
     } catch (e) {
       if (first) { st = null; save(); }
-      paint(connected() ? 'error' : 'signedout', 'Bağlanılamadı: ' + e.message);
+      if (connected()) { armRenew(); paint('expired'); } else paint('signedout', 'Bağlanılamadı: ' + e.message);
       TC.toast('Bağlanılamadı: ' + e.message, { warn: true });
     }
   }
@@ -262,7 +269,7 @@
 
   window.TCSync = {
     changed, signIn, signOut,
-    verify: label => sync({ verify: true, label }),
+    verify: label => (connected() && !hasToken()) ? signIn() : sync({ verify: true, label }),
     get live() { return connected(); },
     get available() { return enabled; },
   };

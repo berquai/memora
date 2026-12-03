@@ -2,14 +2,14 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TakeCar-e</title>
-  <meta name="description" content="Araç tarih ve masraf takip uygulaması — Berkay Çelik">
+  <meta name="description" content="Araç tarihleri, doğum günleri, yıldönümleri ve tüm önemli günler için hatırlatıcı — Berkay Çelik">
   <meta name="author" content="Berkay Çelik">
   <meta name="theme-color" content="#2f6bff">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="assets/styles.css?v=2.1.1">
+  <link rel="stylesheet" href="assets/styles.css?v=2.2.0">
   <script>
     // Tema yanıp sönmesini önlemek için erken uygula
     (function () {
@@ -28,13 +28,17 @@
       </div>
       <div class="brand-name">TakeCar<span>-e</span></div>
     </a>
+    <nav class="tabs" id="tabs" aria-label="Bölümler">
+      <button data-act="tab" data-v="all">Tümü</button>
+      <button data-act="tab" data-v="arac">Araçlar</button>
+      <button data-act="tab" data-v="genel"><span class="lg">Diğer Hatırlatıcılar</span><span class="sm">Diğer</span></button>
+    </nav>
     <div class="top-actions">
-      <button class="btn primary" data-act="new-item"><svg class="i"><use href="#i-plus"/></svg><span class="lbl">Yeni kayıt</span></button>
-      <button class="btn ghost" data-act="expenses" title="Giderler"><svg class="i"><use href="#i-chart"/></svg><span class="lbl">Giderler</span></button>
-      <button class="btn ghost" data-act="vehicles" title="Araçlar"><svg class="i"><use href="#i-car"/></svg><span class="lbl">Araçlar</span></button>
+      <button class="btn primary" data-act="new-item" title="Yeni kayıt (N)"><svg class="i"><use href="#i-plus"/></svg><span class="lbl">Yeni kayıt</span></button>
+      <button class="btn ghost icon" data-act="expenses" title="Araç giderleri"><svg class="i"><use href="#i-chart"/></svg></button>
       <button class="btn ghost icon sync-btn" id="sync-btn" data-act="sync" title="Senkron durumu"></button>
       <button class="btn ghost icon" data-act="settings" title="Ayarlar"><svg class="i"><use href="#i-gear"/></svg></button>
-      <button class="btn ghost icon" data-act="about" title="Hakkında"><svg class="i"><use href="#i-info"/></svg></button>
+      <button class="btn ghost icon hide-m" data-act="about" title="Hakkında"><svg class="i"><use href="#i-info"/></svg></button>
     </div>
   </header>
 
@@ -88,11 +92,20 @@
       <symbol id="c-ehliyet" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="11" r="2.5"/><path d="M4.5 17a3.5 3.5 0 0 1 7 0M14 9h5M14 13h5"/></symbol>
       <symbol id="c-hgs" viewBox="0 0 24 24"><path d="M4 19 8 5M20 19 16 5M12 6v2M12 11v2M12 16v2"/></symbol>
       <symbol id="c-diger" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+      <!-- Hatırlatıcı kategori ikonları -->
+      <symbol id="g-dogum" viewBox="0 0 24 24"><path d="M4 21h16M5 21v-8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8"/><path d="M5 15.5c1.2 0 1.8-1 3.5-1s2.3 1 3.5 1 1.8-1 3.5-1 2.3 1 3.5 1M12 11V8M12 5.5c-.8-.6-.8-1.8 0-2.5.8.7.8 1.9 0 2.5z"/></symbol>
+      <symbol id="g-yildonumu" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></symbol>
+      <symbol id="g-davet" viewBox="0 0 24 24"><path d="M3 8l9 6 9-6"/><rect x="3" y="5" width="18" height="14" rx="2"/></symbol>
+      <symbol id="g-ozel" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
+      <symbol id="g-odeme" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+      <symbol id="g-saglik" viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></symbol>
+      <symbol id="g-diger" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
     </defs>
   </svg>
 
-  <script src="assets/config.js?v=2.1.1"></script>
-  <script src="assets/app.js?v=2.1.1"></script>
-  <script src="assets/sync.js?v=2.1.1"></script>
+  <script src="assets/config.js?v=2.2.0"></script>
+  <script src="assets/app.js?v=2.2.0"></script>
+  <script src="assets/sync.js?v=2.2.0"></script>
 </body>
 </html>

@@ -446,3 +446,9 @@ footer a { color: inherit; cursor: pointer; text-decoration: underline; text-und
   .report-total { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Hakkında: iletişim kartı */
+.iletisim { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; justify-content: space-between; text-align: left; padding: 14px 16px; border-radius: 12px; background: var(--surface-2); margin-top: 16px; }
+.iletisim > div { display: grid; gap: 2px; flex: 1 1 220px; font-size: 13px; }
+.iletisim > div span { color: var(--muted); line-height: 1.45; }
+.iletisim .btn { text-decoration: none; white-space: nowrap; }

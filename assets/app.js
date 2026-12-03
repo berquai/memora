@@ -1160,7 +1160,12 @@
           <div>${icon('i-cloud-off')}Çevrimdışı çalışma</div>
         </div>
         <div class="dev">Bu uygulama<br><b>Berkay Çelik</b><br>tarafından geliştirilmiştir.</div>
-        <p style="font-size:12px;margin-top:14px">© ${Math.max(APP.year, today().getFullYear())} Berkay Çelik · Tüm hakları saklıdır.<br><a href="https://www.instagram.com/berkay.celik52/" target="_blank" rel="noopener">Instagram @berkay.celik52</a> · <a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik</a></p>
+        <div class="iletisim">
+          <div><b>Her türlü geri bildirim beni mutlu eder</b>
+            <span>Görüşünü, önerini ya da fark ettiğin bir hatayı paylaşırsan uygulamayı birlikte daha iyi hâle getirebiliriz.</span></div>
+          <a class="btn primary" href="https://www.instagram.com/berkay.celik52/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@berkay.celik52</a>
+        </div>
+        <p style="font-size:12px;margin-top:14px">© ${Math.max(APP.year, today().getFullYear())} Berkay Çelik · Tüm hakları saklıdır. · <a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik Politikası</a></p>
       </div>`,
     });
   }

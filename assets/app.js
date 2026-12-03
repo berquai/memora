@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'TakeCar-e', version: '2.2.0', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'TakeCar-e', version: '2.3.0', author: 'Berkay Çelik', year: 2026 };
   const LS_KEY = 'takecare.data';
   const CFG = window.TAKECARE_CONFIG || {};
   const IS_WEB = /^https?:$/.test(location.protocol);
@@ -1273,7 +1273,7 @@
     if (localStorage.getItem(key) === day) return;
     localStorage.setItem(key, day);
     const body = list.slice(0, 5).map(({ it, ev }) => `• ${it.title || CATS[it.cat].name} (${ev.gen ? CATS[it.cat].short : vLabel(vehicleById(it.vehicleId))}) — ${dayText(ev)}`).join('\n') + (list.length > 5 ? `\n+${list.length - 5} kayıt daha` : '');
-    try { new Notification('TakeCar-e hatırlatma', { body, icon: 'assets/icon.svg', tag: 'takecare-daily' }); } catch (e) { console.warn(e); }
+    try { new Notification('TakeCar-e hatırlatma', { body, icon: 'assets/icon-192.png', tag: 'takecare-daily' }); } catch (e) { console.warn(e); }
   }
 
   /* ================= Google Drive senkronu köprüsü (assets/sync.js ile) ================= */
@@ -1455,7 +1455,7 @@
             case 'export': return download(`takecare-yedek-${toISO(today())}.json`, JSON.stringify(S.data, null, 2), 'application/json');
             case 'import': return importJson();
             case 'perm': await Notification.requestPermission(); drawSettings(ov); return;
-            case 'test': try { new Notification('TakeCar-e', { body: 'Bildirimler çalışıyor 🚗', icon: 'assets/icon.svg' }); } catch (err) { toast('Bildirim gösterilemedi', { warn: true }); } return;
+            case 'test': try { new Notification('TakeCar-e', { body: 'Bildirimler çalışıyor 🚗', icon: 'assets/icon-192.png' }); } catch (err) { toast('Bildirim gösterilemedi', { warn: true }); } return;
             case 'ics': return exportIcs(S.data.items.filter(i => isGen(i) || carVisible(i)), 'takecare-tum-kayitlar.ics');
             case 'reset':
               if (!await confirmBox(`Tüm araçlar, kayıtlar ve geçmiş silinecek${window.TCSync?.live ? ' — <b>Drive’da ve senkronlu tüm cihazlarında da</b>' : ''}. Bu işlem geri alınamaz; istersen önce Dışa aktar ile yedek al.`, { ok: 'Her şeyi sil', danger: true })) return;
@@ -1471,7 +1471,7 @@
     openModal({
       title: 'Hakkında',
       body: `<div class="about">
-        <div class="logo-xl"><svg viewBox="0 0 24 24"><path d="M5 16h14M6.5 16l1.4-4.6A2 2 0 0 1 9.8 10h4.4a2 2 0 0 1 1.9 1.4L17.5 16"/><path d="M4 16v2.5a.5.5 0 0 0 .5.5H6a.5.5 0 0 0 .5-.5V18h11v.5a.5.5 0 0 0 .5.5h1.5a.5.5 0 0 0 .5-.5V16a2 2 0 0 0-1-1.7"/><circle cx="12" cy="5" r="2.2"/><path d="M12 3.6v1.4l.9.6"/></svg></div>
+        <img class="logo-xl" src="assets/icon.svg?v=3" alt="TakeCar-e simgesi">
         <h2>TakeCar<span>-e</span></h2>
         <div class="ver">Sürüm ${APP.version}</div>
         <p>Hatırlanması gereken tüm tarihleri tek ekranda toplayan kişisel takip uygulaması. Araç vergisi, muayene, sigorta ve bakımın yanında doğum günleri, yıldönümleri, davetler, randevular ve ödemeleri geri sayımla izler, zamanı geldiğinde hatırlatır.</p>

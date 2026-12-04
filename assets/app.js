@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'TakeCar-e', version: '2.3.3', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'TakeCar-e', version: '2.3.4', author: 'Berkay Çelik', year: 2026 };
   const LS_KEY = 'takecare.data';
   const CFG = window.TAKECARE_CONFIG || {};
   const IS_WEB = /^https?:$/.test(location.protocol);
@@ -1499,7 +1499,8 @@
         <div class="iletisim">
           <div><b>Her türlü geri bildirim beni mutlu eder</b>
             <span>Görüşünü, önerini ya da fark ettiğin bir hatayı paylaşırsan uygulamayı birlikte daha iyi hâle getirebiliriz.</span></div>
-          <a class="btn primary" href="https://www.instagram.com/berkay.celik52/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@berkay.celik52</a>
+          <span class="iletisim-btns"><a class="btn primary" href="https://www.instagram.com/berkay.celik52/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@berkay.celik52</a>
+          <a class="btn" href="mailto:info@berkaycelik.net"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>info@berkaycelik.net</a></span>
         </div>
         <p style="font-size:12px;margin-top:14px">© ${Math.max(APP.year, today().getFullYear())} Berkay Çelik · Tüm hakları saklıdır. · <a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik Politikası</a></p>
       </div>`,

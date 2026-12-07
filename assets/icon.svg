@@ -1,37 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Memora — iki kalpten oluşan sonsuzluk -->
   <defs>
-    <linearGradient id="tcb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14384b"/><stop offset="1" stop-color="#091923"/></linearGradient>
-    <radialGradient id="tcl" cx=".78" cy=".18" r=".6"><stop offset="0" stop-color="#2fe39b" stop-opacity=".22"/><stop offset="1" stop-color="#2fe39b" stop-opacity="0"/></radialGradient>
-    <linearGradient id="tcg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5df2b4"/><stop offset="1" stop-color="#10b877"/></linearGradient>
+    <linearGradient id="mbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#140b3a"/><stop offset="1" stop-color="#07031a"/></linearGradient>
+    <radialGradient id="mgl" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#7c4dff" stop-opacity=".28"/><stop offset="1" stop-color="#7c4dff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="mfl" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="452" y2="0"><stop offset="0" stop-color="#5b34cf"/><stop offset=".5" stop-color="#b48cff"/><stop offset="1" stop-color="#5b34cf"/></linearGradient>
+    <linearGradient id="mst" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="452" y2="0"><stop offset="0" stop-color="#8a5cf0"/><stop offset=".5" stop-color="#fbeaff"/><stop offset="1" stop-color="#8a5cf0"/></linearGradient>
+    <filter id="mbl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#tcb)"/>
-  <rect width="512" height="512" rx="116" fill="url(#tcl)"/>
-  <g transform="translate(16.6 20.2) scale(0.9)">
-  <circle cx="232" cy="238" r="150" fill="none" stroke="#1e5366" stroke-width="38"/>
-  <circle cx="232" cy="238" r="150" fill="none" stroke="url(#tcg)" stroke-width="38" stroke-linecap="round"
-          stroke-dasharray="688.0 942.5" transform="rotate(-82 232 238)"/>
-  <g stroke="#cfe3dc" stroke-width="12" stroke-linecap="round" opacity=".85">
-    <path d="M232 120v16M350 238h-16M114 238h16M232 356v-16"/>
-  </g>
-  <g stroke="#f2fbf7" stroke-width="20" stroke-linecap="round">
-    <path d="M232 238V152"/>
-    <path d="M232 238L288.0 273.0"/>
-  </g>
-  <circle cx="232" cy="238" r="21" fill="#2fe39b"/><circle cx="232" cy="238" r="7" fill="#0e2533"/>
-  <circle cx="343.5" cy="137.6" r="31" fill="#7af7c6" stroke="#0e2533" stroke-width="13"/>
-  <!-- takvim rozeti -->
-  <g>
-    <rect x="298" y="300" width="156" height="144" rx="32" fill="#0e2533" stroke="#0e2533" stroke-width="28"/>
-    <clipPath id="tcc"><rect x="298" y="300" width="156" height="144" rx="32"/></clipPath>
-    <rect x="298" y="300" width="156" height="144" rx="32" fill="#f1f7f4"/>
-    <rect x="298" y="300" width="156" height="40" fill="#1b4456" clip-path="url(#tcc)"/>
-    <rect x="330" y="280" width="18" height="44" rx="9" fill="#f1f7f4" stroke="#0e2533" stroke-width="9"/>
-    <rect x="404" y="280" width="18" height="44" rx="9" fill="#f1f7f4" stroke="#0e2533" stroke-width="9"/>
-    <g fill="#a9bcb6">
-      <rect x="322" y="356" width="28" height="26" rx="7"/><rect x="362" y="356" width="28" height="26" rx="7"/><rect x="402" y="356" width="28" height="26" rx="7"/>
-      <rect x="322" y="396" width="28" height="26" rx="7"/><rect x="362" y="396" width="28" height="26" rx="7"/>
-    </g>
-    <rect x="402" y="396" width="28" height="26" rx="7" fill="#18c784"/>
-  </g>
+  <rect width="512" height="512" rx="116" fill="url(#mbg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#mgl)"/>
+  <g transform="translate(256 256) scale(1.04) translate(-256 -256)">
+    <!-- iki kalp: uçları ortada buluşur, girintileri dışta -->
+    <path id="mlp" fill="url(#mfl)" fill-opacity=".9" stroke="url(#mst)" stroke-width="40" stroke-linejoin="round"
+      d="M256 256C300 200 316 148 362 148C410 148 444 182 436 222C432 240 420 250 410 256C420 262 432 272 436 290C444 330 410 364 362 364C316 364 300 312 256 256C212 200 196 148 150 148C102 148 68 182 76 222C80 240 92 250 102 256C92 262 80 272 76 290C68 330 102 364 150 364C196 364 212 312 256 256Z"/>
+    <!-- üstten geçen şerit: sol üstten sağ alta (aynı degrade, yalnızca kesişimde gölge) -->
+    <path d="M308 331C293 311 278 284 256 256C234 228 219 201 204 181" fill="none" stroke="#12063a" stroke-opacity=".75" stroke-width="58" filter="url(#mbl)"/>
+    <path d="M362 364C316 364 300 312 256 256C212 200 196 148 150 148" fill="none" stroke="url(#mst)" stroke-width="40" stroke-linecap="round"/>
   </g>
 </svg>

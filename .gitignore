@@ -1,6 +1,9 @@
 # Kişisel veriler — asla repoya girmez
 takecare-verileri.json
 takecare-yedek-*.json
+takecare*.json
+memora-yedek-*.json
+memora-senkron.json
 *.ics
 
 # Bu klasördeki başka projeler / yerel dosyalar

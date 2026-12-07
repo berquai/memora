@@ -1,8 +1,9 @@
 /*
- * TakeCar-e — Google Drive senkronu
+ * Memora — Google Drive senkronu
  * Berkay Çelik tarafından geliştirilmiştir.
  *
- * Veriler kullanıcının KENDİ Google Drive’ındaki "takecare-senkron.json" dosyasında tutulur.
+ * Veriler kullanıcının KENDİ Google Drive’ındaki "memora-senkron.json" dosyasında tutulur
+ * (TakeCar-e döneminde açılmış "takecare-senkron.json" bulunursa ilk eşitlemede adı değiştirilir).
  * Uygulamanın sunucusu yoktur; tarayıcı doğrudan Google'a bağlanır. "drive.file" izniyle
  * uygulama Drive’da yalnızca kendi oluşturduğu dosyayı görebilir.
  *
@@ -13,18 +14,20 @@
  */
 'use strict';
 (() => {
-  const TC = window.TakeCarE;
-  const CFG = window.TAKECARE_CONFIG || {};
+  const TC = window.Memora;
+  const CFG = window.MEMORA_CONFIG || {};
   const CLIENT_ID = CFG.googleClientId || '';
   const SCOPE = 'https://www.googleapis.com/auth/drive.file';
   const API = 'https://www.googleapis.com';
-  const FILE = 'takecare-senkron.json';
+  const FILE = 'memora-senkron.json';
+  const OLD_FILE = 'takecare-senkron.json';
   const ST_KEY = 'takecare.drive';        // { bagli, token, bitis, hesap, id }
   const BASE_KEY = 'takecare.drive.base'; // son eşitlemede iki tarafın uzlaştığı veri
   const DIRTY_KEY = 'takecare.drive.dirty';
   const BACKUP_KEY = 'takecare.backup';
   const SHARED = ['theme', 'notify'];
   const DEBOUNCE = 2500, POLL = 60000;
+  const DESC = 'Memora hatırlatıcıların. Uygulama tarafından otomatik güncellenir; silme ya da adını değiştirme.';
 
   const readJSON = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
   const writeJSON = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn(e); } };
@@ -34,7 +37,7 @@
     return JSON.stringify(o === undefined ? null : o);
   };
   const pickShared = s => Object.fromEntries(SHARED.filter(k => s && s[k] !== undefined).map(k => [k, s[k]]));
-  const counts = d => `${d.vehicles.length} araç, ${d.items.length} kayıt`;
+  const counts = d => `${d.items.length} hatırlatıcı` + (d.vehicles.length ? `, ${d.vehicles.length} araç` : '');
 
   let st = readJSON(ST_KEY);
   let gis = null, pending = null, timer = null, poller = null, running = false, again = false;
@@ -101,37 +104,48 @@
     return r;
   }
   async function findFile() {
-    const q = encodeURIComponent(`name='${FILE}' and trashed=false`);
-    const j = await (await call(`${API}/drive/v3/files?q=${q}&orderBy=modifiedTime desc&fields=files(id)&spaces=drive`)).json();
-    return j.files?.[0]?.id || null;
+    const q = encodeURIComponent(`(name='${FILE}' or name='${OLD_FILE}') and trashed=false`);
+    const j = await (await call(`${API}/drive/v3/files?q=${q}&orderBy=modifiedTime desc&fields=files(id,name)&spaces=drive`)).json();
+    const f = (j.files || []).find(x => x.name === FILE) || j.files?.[0];
+    return f ? f.id : null;
+  }
+  // TakeCar-e döneminden kalan dosyanın adını bir kez Memora adına çevirir (içerik ve kimlik aynı kalır)
+  async function renameOld() {
+    if (st.renamed || !st.id) return;
+    try {
+      const j = await (await call(`${API}/drive/v3/files/${st.id}?fields=name`)).json();
+      if (j.name !== FILE) await call(`${API}/drive/v3/files/${st.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: FILE, description: DESC }) });
+      st.renamed = true; save();
+    } catch (e) { if (e.offline || e.expired) throw e; console.warn('Drive dosya adı güncellenemedi:', e.message); }
   }
   async function readRemote() {
     if (!st.id) { st.id = await findFile(); save(); if (!st.id) return null; }
+    await renameOld();
     try {
       const t = await (await call(`${API}/drive/v3/files/${st.id}?alt=media`)).text();
       return t.trim() ? JSON.parse(t) : null;
     } catch (e) { if (e.missing) { st.id = null; save(); return null; } throw e; }
   }
   async function writeRemote(data) {
-    const body = JSON.stringify({ app: 'TakeCar-e', version: 2, savedAt: new Date().toISOString(), ...data }, null, 1);
+    const body = JSON.stringify({ app: 'Memora', version: 3, savedAt: new Date().toISOString(), ...data }, null, 1);
     if (st.id) {
       try { await call(`${API}/upload/drive/v3/files/${st.id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body }); return; }
       catch (e) { if (!e.missing) throw e; st.id = null; }
     }
     const b = 'tc' + Date.now();
     const multipart = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
-      JSON.stringify({ name: FILE, mimeType: 'application/json', description: 'TakeCar-e verilerin. Uygulama tarafından otomatik güncellenir; silme ya da adını değiştirme.' }) +
+      JSON.stringify({ name: FILE, mimeType: 'application/json', description: DESC }) +
       `\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
     const j = await (await call(`${API}/upload/drive/v3/files?uploadType=multipart&fields=id`, { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body: multipart })).json();
     if (!j.id) throw new Error('Google Drive dosyası oluşturulamadı');
-    st.id = j.id; save();
+    st.id = j.id; st.renamed = true; save();
   }
   async function accountEmail() {
     try { st.hesap = (await (await call(`${API}/drive/v3/about?fields=user(emailAddress)`)).json()).user.emailAddress; save(); } catch { }
   }
 
   /* ---------- birleştirme ---------- */
-  const core = d => ({ vehicles: d?.vehicles || [], items: d?.items || [], settings: pickShared(d?.settings) });
+  const core = d => ({ vehicles: d?.vehicles || [], items: d?.items || [], categories: d?.categories || [], settings: pickShared(d?.settings) });
   function mergeList(base, local, remote) {
     const B = new Map(base.map(x => [x.id, stable(x)])), L = new Map(local.map(x => [x.id, x])), R = new Map(remote.map(x => [x.id, x]));
     const out = [], seen = new Set();
@@ -157,9 +171,9 @@
       const v = l === r || r === b ? local.settings[k] : l === b ? remote.settings[k] : local.settings[k];
       if (v !== undefined) s[k] = v;
     }
-    return { vehicles: mergeList(base.vehicles, local.vehicles, remote.vehicles), items: mergeList(base.items, local.items, remote.items), settings: s };
+    return { vehicles: mergeList(base.vehicles, local.vehicles, remote.vehicles), items: mergeList(base.items, local.items, remote.items), categories: mergeList(base.categories, local.categories, remote.categories), settings: s };
   }
-  const same = (a, b) => stable(a.vehicles) === stable(b.vehicles) && stable(a.items) === stable(b.items) && stable(a.settings) === stable(b.settings);
+  const same = (a, b) => stable(a.vehicles) === stable(b.vehicles) && stable(a.items) === stable(b.items) && stable(a.categories) === stable(b.categories) && stable(a.settings) === stable(b.settings);
 
   /* ---------- eşitleme ---------- */
   async function sync({ verify = false, label = '' } = {}) {

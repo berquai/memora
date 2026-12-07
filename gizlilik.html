@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gizlilik — TakeCar-e</title>
+  <title>Gizlilik — Memora</title>
   <link rel="icon" href="assets/icon.svg">
   <style>
-    :root { color-scheme: light dark; --fg:#1d2433; --mut:#5b6476; --bg:#f6f7fb; --card:#fff; --acc:#2f6fed; }
-    @media (prefers-color-scheme: dark) { :root { --fg:#e7eaf1; --mut:#a2aabb; --bg:#12151c; --card:#1b1f29; --acc:#6f9bff; } }
+    :root { color-scheme: light dark; --fg:#1d2433; --mut:#5b6476; --bg:#f6f7fb; --card:#fff; --acc:#6a42f5; }
+    @media (prefers-color-scheme: dark) { :root { --fg:#e7eaf1; --mut:#a2aabb; --bg:#12151c; --card:#1b1f29; --acc:#a284ff; } }
     body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     main { max-width:760px; margin:0 auto; padding:32px 20px 60px; }
     .card { background:var(--card); border-radius:14px; padding:22px 24px; margin:16px 0; box-shadow:0 1px 3px rgba(0,0,0,.08); }
@@ -19,21 +19,21 @@
 </head>
 <body>
 <main>
-  <h1>🚗 TakeCar-e — Gizlilik</h1>
-  <p class="muted">Son güncelleme: 3 Aralık 2026 · <a href="./">Uygulamaya dön</a></p>
+  <h1>💜 Memora — Gizlilik</h1>
+  <p class="muted">Son güncelleme: 7 Aralık 2026 · <a href="./">Uygulamaya dön</a></p>
 
   <div class="card">
     <h2>Kısaca</h2>
     <ul>
-      <li>TakeCar-e'nin sunucusu ve veritabanı yoktur. Girdiğin araç ve kayıtlar <b>senin cihazında</b> saklanır.</li>
-      <li>Google Drive'a bağlarsan veriler <b>senin kendi Google Drive'ındaki</b> tek bir dosyaya (<code>takecare-senkron.json</code>) yazılır. Geliştirici dahil kimse bu dosyayı göremez.</li>
+      <li>Memora'nın sunucusu ve veritabanı yoktur. Girdiğin hatırlatıcılar ve araç bilgileri <b>senin cihazında</b> saklanır.</li>
+      <li>Google Drive'a bağlarsan veriler <b>senin kendi Google Drive'ındaki</b> tek bir dosyaya (<code>memora-senkron.json</code>) yazılır. Geliştirici dahil kimse bu dosyayı göremez.</li>
       <li>Reklam, analiz, izleme ya da çerez yoktur. Veriler kimseyle paylaşılmaz, satılmaz.</li>
     </ul>
   </div>
 
   <div class="card">
     <h2>Uygulama hakkında</h2>
-    <p>TakeCar-e; MTV, muayene, sigorta, kasko, bakım gibi araç tarihlerini ve masraflarını, ayrıca doğum günü, yıldönümü, davet ve randevu gibi hatırlanacak günleri takip etmek için kişisel bir web uygulamasıdır. Berkay Çelik tarafından geliştirilmiştir. Kaynak kodu herkese açıktır: <a href="https://github.com/berquai/take-care">github.com/berquai/take-care</a>.</p>
+    <p>Memora (eski adıyla TakeCar-e); doğum günü, yıldönümü, davet, randevu, ödeme ve belge gibi hatırlanacak günleri, ayrıca MTV, muayene, sigorta, kasko, bakım gibi araç tarihlerini ve masraflarını takip etmek için kişisel bir web uygulamasıdır. Berkay Çelik tarafından geliştirilmiştir. Kaynak kodu herkese açıktır: <a href="https://github.com/berquai/memora">github.com/berquai/memora</a>.</p>
   </div>
 
   <div class="card">
@@ -50,7 +50,7 @@
     <h2>Google ile giriş ve Drive izni</h2>
     <p>Bağlanırken Google yalnızca <code>drive.file</code> iznini sorar. Bu izinle uygulama Drive'ında <b>yalnızca kendi oluşturduğu dosyayı</b> görebilir ve değiştirebilir; diğer dosyalarına, fotoğraflarına ya da e-postalarına erişemez.</p>
     <p>Google'dan alınan erişim anahtarı yalnızca tarayıcında tutulur ve yaklaşık bir saat geçerlidir. Uygulama doğrudan Google'a bağlanır; arada başka bir sunucu yoktur.</p>
-    <p>TakeCar-e'nin Google API'lerinden aldığı bilgileri kullanımı, Sınırlı Kullanım (Limited Use) koşulları dahil <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Hizmetleri Kullanıcı Verileri Politikası</a>'na uyar.</p>
+    <p>Memora'nın Google API'lerinden aldığı bilgileri kullanımı, Sınırlı Kullanım (Limited Use) koşulları dahil <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Hizmetleri Kullanıcı Verileri Politikası</a>'na uyar.</p>
   </div>
 
   <div class="card">
@@ -58,7 +58,7 @@
     <ul>
       <li>Ayarlar → Senkronizasyon → <b>Bağlantıyı kes</b>: bu cihaz Drive ile eşitlemeyi bırakır.</li>
       <li>Uygulamanın Google hesabındaki iznini tamamen kaldırmak için: <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>.</li>
-      <li>Drive'daki veriyi silmek için <code>takecare-senkron.json</code> dosyasını Drive'dan sil. Cihazdaki veriyi silmek için Ayarlar → Tüm verileri sıfırla.</li>
+      <li>Drive'daki veriyi silmek için <code>memora-senkron.json</code> dosyasını (eski sürümde açıldıysa <code>takecare-senkron.json</code>) Drive'dan sil. Cihazdaki veriyi silmek için Ayarlar → Tüm verileri sıfırla.</li>
     </ul>
   </div>
 

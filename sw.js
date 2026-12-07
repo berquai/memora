@@ -1,11 +1,11 @@
 /*
- * TakeCar-e service worker — uygulamanın internet yokken de açılabilmesi için.
+ * Memora service worker — uygulamanın internet yokken de açılabilmesi için.
  * Kendi dosyalarımız: önce ağ, olmazsa önbellek (güncellemeler hemen gelsin).
  * Google (giriş ve Drive) isteklerine hiç dokunulmaz; çevrimdışıyken eşitleme bekler,
  * bağlantı gelince sync.js kendisi gönderir.
  */
-const CACHE = 'takecare-v16';
-const SHELL = ['./', 'index.html', 'gizlilik.html', 'manifest.webmanifest', 'assets/styles.css', 'assets/config.js', 'assets/app.js', 'assets/sync.js', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/apple-touch-icon.png'];
+const CACHE = 'memora-v1';
+const SHELL = ['./', 'index.html', 'gizlilik.html', 'manifest.webmanifest', 'assets/styles.css', 'assets/config.js', 'assets/app.js', 'assets/sync.js', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/apple-touch-icon.png', 'assets/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {

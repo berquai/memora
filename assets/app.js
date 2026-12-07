@@ -1,65 +1,100 @@
 /*
- * TakeCar-e — Araç tarih, km ve masraf takibi
+ * Memora — hatırlanması gereken her gün için geri sayımlı hatırlatıcı
  * Berkay Çelik tarafından geliştirilmiştir.
  */
 'use strict';
 (() => {
-  const APP = { name: 'TakeCar-e', version: '2.3.4', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'Memora', version: '3.0.0', author: 'Berkay Çelik', year: 2026 };
+  // Yerel depo anahtarları eski (TakeCar-e) adlarıyla kalır: aynı tarayıcıdaki veriler kaybolmasın
   const LS_KEY = 'takecare.data';
-  const CFG = window.TAKECARE_CONFIG || {};
+  const CFG = window.MEMORA_CONFIG || {};
   const IS_WEB = /^https?:$/.test(location.protocol);
   const ONLINE_URL = CFG.onlineUrl || '';
   const ONLINE_ORIGIN = ONLINE_URL ? new URL(ONLINE_URL).origin : '';
 
-  /* ================= Kategoriler ================= */
-  const CATS = {
-    mtv:        { name: 'Motorlu Taşıt Vergisi', icon: 'c-mtv',       color: '#7c5cff', months: 6,   lead: 15, mtv: true,
-                  hint: 'MTV her yıl iki taksitte ödenir: 1. taksit Ocak, 2. taksit Temmuz sonuna kadar. Son tarih otomatik hesaplanır.' },
-    muayene:    { name: 'Araç Muayenesi',        icon: 'c-muayene',   color: '#0ea5e9', months: 24,  lead: 30,
+  /* ================= Kategoriler ve türler =================
+   * Kategori: hatırlatıcının etiketi (Kategoriler sekmesinde süzülür). Hazır kategoriler + kullanıcının açtıkları.
+   * Tür: formu ve varsayılanları belirleyen şablon (doğum günü, kasko, abonelik…). Her türün varsayılan bir kategorisi vardır;
+   * kullanıcı hatırlatıcıyı istediği kategoriye taşıyabilir. */
+  const GROUPS = {
+    arac:     { name: 'Araç',                icon: 'i-car',     color: '#2f6bff' },
+    ozel:     { name: 'Özel Günler',         icon: 'g-dogum',   color: '#ec4899' },
+    etkinlik: { name: 'Etkinlik & Randevu',  icon: 'g-davet',   color: '#7c5cff' },
+    saglik:   { name: 'Sağlık',              icon: 'g-saglik',  color: '#10b981' },
+    odeme:    { name: 'Ödemeler',            icon: 'g-odeme',   color: '#14b8a6' },
+    belge:    { name: 'Belgeler',            icon: 'i-file',    color: '#6366f1' },
+    diger:    { name: 'Diğer',               icon: 'g-diger',   color: '#64748b' },
+  };
+  const CAT_COLORS = ['#7c5cff', '#ec4899', '#e5484d', '#ff7a00', '#f59e0b', '#12a46b', '#14b8a6', '#0ea5e9', '#2f6bff', '#64748b'];
+  const CAT_ICONS = ['i-tag', 'g-ozel', 'g-yildonumu', 'c-ev', 'c-is', 'c-okul', 'c-hediye', 'c-ucak', 'c-yaprak', 'c-spor', 'i-pin', 'g-diger'];
+
+  const Y = n => ({ n, u: 'y' }), M = n => ({ n, u: 'm' });
+  /* rep: varsayılan tekrar aralığı, auto: otomatik tekrar (döngü) varsayılan açık mı.
+   * car: araç seçilir, tutar / gider raporu / dönem yenileme. req: başlık zorunlu. who/ph: başlık etiketi ve örneği.
+   * time/place: saat ve yer alanları. nth: yıllık döngüde kaçıncı yıl olduğu. */
+  const TYPES = {
+    mtv:        { group: 'arac', car: true, name: 'Motorlu Taşıt Vergisi', short: 'MTV', icon: 'c-mtv', color: '#7c5cff', lead: 15, rep: M(6), auto: true, mtv: true,
+                  hint: 'MTV her yıl iki taksitte ödenir: 1. taksit Ocak, 2. taksit Temmuz sonuna kadar. Tarih otomatik hesaplanır.' },
+    muayene:    { group: 'arac', car: true, name: 'Araç Muayenesi', short: 'Muayene', icon: 'c-muayene', color: '#0ea5e9', lead: 30, rep: Y(2), auto: true,
                   hint: 'Hususi otomobillerde ilk muayene 3 yıl sonra, ardından 2 yılda bir yapılır.' },
-    trafik:     { name: 'Zorunlu Trafik Sigortası', icon: 'c-trafik', color: '#ff7a00', months: 12,  lead: 15 },
-    kasko:      { name: 'Kasko',                 icon: 'c-kasko',     color: '#e5484d', months: 12,  lead: 15 },
-    bakim:      { name: 'Periyodik Bakım',       icon: 'c-bakim',     color: '#12a46b', months: 12,  lead: 20, km: 15000, usesKm: true,
+    trafik:     { group: 'arac', car: true, name: 'Zorunlu Trafik Sigortası', short: 'Trafik sigortası', icon: 'c-trafik', color: '#ff7a00', lead: 15, rep: Y(1), auto: true },
+    kasko:      { group: 'arac', car: true, name: 'Kasko', short: 'Kasko', icon: 'c-kasko', color: '#e5484d', lead: 15, rep: Y(1), auto: true },
+    bakim:      { group: 'arac', car: true, name: 'Periyodik Bakım', short: 'Bakım', icon: 'c-bakim', color: '#12a46b', lead: 20, rep: Y(1), auto: true, km: 15000, usesKm: true,
                   hint: 'Süre veya kilometre — hangisi önce dolarsa o esas alınır. Km tahmini için aracın km bilgisini güncel tut.' },
-    lastik_yaz: { name: 'Yazlık Lastik',         icon: 'c-lastik',    color: '#f59e0b', months: 0,   lead: 45, tire: true,
+    lastik_yaz: { group: 'arac', car: true, name: 'Yazlık Lastik', short: 'Yazlık lastik', icon: 'c-lastik', color: '#f59e0b', lead: 45, rep: Y(6), auto: false, tire: true,
                   hint: 'DOT kodunun son 4 hanesi üretim haftası ve yılıdır (ör. 2423 → 2023, 24. hafta). Lastikler genelde 5–6 yılda yenilenir.' },
-    lastik_kis: { name: 'Kışlık Lastik',         icon: 'c-kislastik', color: '#38bdf8', months: 0,   lead: 45, tire: true,
+    lastik_kis: { group: 'arac', car: true, name: 'Kışlık Lastik', short: 'Kışlık lastik', icon: 'c-kislastik', color: '#38bdf8', lead: 45, rep: Y(6), auto: false, tire: true,
                   hint: 'DOT kodunun son 4 hanesi üretim haftası ve yılıdır. Kışlık lastikler genellikle Aralık–Nisan arasında kullanılır.' },
-    aku:        { name: 'Akü',                   icon: 'c-aku',       color: '#94a3b8', months: 0,   lead: 30,
+    aku:        { group: 'arac', car: true, name: 'Akü', short: 'Akü', icon: 'c-aku', color: '#94a3b8', lead: 30, rep: Y(4), auto: false,
                   hint: 'Akü ömrü kullanıma göre genellikle 3–5 yıldır. Garanti bitiş tarihini son tarih olarak girebilirsin.' },
-    yangin:     { name: 'Yangın Söndürücü',      icon: 'c-yangin',    color: '#ef4444', months: 12,  lead: 15,
+    yangin:     { group: 'arac', car: true, name: 'Yangın Söndürücü', short: 'Yangın tüpü', icon: 'c-yangin', color: '#ef4444', lead: 15, rep: Y(1), auto: true,
                   hint: 'Tüp üzerindeki dolum / kontrol tarihini takip et.' },
-    ilkyardim:  { name: 'İlk Yardım Çantası',    icon: 'c-ilkyardim', color: '#10b981', months: 0,   lead: 30,
+    ilkyardim:  { group: 'arac', car: true, name: 'İlk Yardım Çantası', short: 'İlk yardım', icon: 'c-ilkyardim', color: '#10b981', lead: 30, rep: Y(1), auto: false,
                   hint: 'Çanta içindeki malzemelerin en erken son kullanma tarihini gir.' },
-    ehliyet:    { name: 'Ehliyet Yenileme',      icon: 'c-ehliyet',   color: '#6366f1', months: 120, lead: 60 },
-    hgs:        { name: 'HGS / OGS',             icon: 'c-hgs',       color: '#14b8a6', months: 0,   lead: 15 },
-    diger:      { name: 'Diğer',                 icon: 'c-diger',     color: '#64748b', months: 12,  lead: 15 },
-    /* ---- Diğer hatırlatıcılar (araçtan bağımsız) ----
-     * rep: varsayılan tekrar (ay; 12 = her yıl, 0 = tek seferlik). who: başlık alanının etiketi.
-     * time/place: saat ve yer alanları gösterilsin mi. nth: yıllık tekrarda kaçıncı yıl olduğu yazılsın mı. */
-    g_dogum:     { gen: true, name: 'Doğum Günü',        short: 'Doğum günü', icon: 'g-dogum',     color: '#ec4899', lead: 7,  rep: 12, emoji: '🎂', nth: 'yaş',
-                   who: 'Kimin doğum günü?', ph: 'ör. Ayşe', blankDate: true,
+    hgs:        { group: 'arac', car: true, name: 'HGS / OGS', short: 'HGS', icon: 'c-hgs', color: '#14b8a6', lead: 15, rep: Y(1), auto: false },
+    diger:      { group: 'arac', car: true, name: 'Diğer araç kaydı', short: 'Araç', icon: 'c-diger', color: '#64748b', lead: 15, rep: Y(1), auto: false },
+
+    g_dogum:     { group: 'ozel', req: true, name: 'Doğum Günü', short: 'Doğum günü', icon: 'g-dogum', color: '#ec4899', lead: 7, rep: Y(1), auto: true, emoji: '🎂', nth: 'yaş',
+                   who: 'Kimin doğum günü?', ph: 'ör. Ayşe', blankDate: true, dateLbl: 'Doğum tarihi',
                    hint: 'Doğum yılını biliyorsan gir, kaç yaşına gireceği kartta görünür. Bilmiyorsan bu yılı seçmen yeterli.' },
-    g_yildonumu: { gen: true, name: 'Yıldönümü',         short: 'Yıldönümü',  icon: 'g-yildonumu', color: '#e5484d', lead: 14, rep: 12, emoji: '💍', nth: 'yıl',
-                   who: 'Ne yıldönümü?', ph: 'ör. Evlilik yıldönümümüz', blankDate: true,
+    g_yildonumu: { group: 'ozel', req: true, name: 'Yıldönümü', short: 'Yıldönümü', icon: 'g-yildonumu', color: '#e5484d', lead: 14, rep: Y(1), auto: true, emoji: '💍', nth: 'yıl',
+                   who: 'Ne yıldönümü?', ph: 'ör. Evlilik yıldönümümüz', blankDate: true, dateLbl: 'İlk tarih',
                    hint: 'İlk günün tarihini (ör. evlilik tarihi) gir; her yıl kendiliğinden tekrarlanır ve kaçıncı yıl olduğu hesaplanır.' },
-    g_davet:     { gen: true, name: 'Davet / Etkinlik',  short: 'Etkinlik',   icon: 'g-davet',     color: '#7c5cff', lead: 3,  rep: 0,  emoji: '🎉', time: true, place: true,
-                   who: 'Etkinlik', ph: 'ör. Ali ile Zeynep’in düğünü' },
-    g_ozel:      { gen: true, name: 'Özel Gün',          short: 'Özel gün',   icon: 'g-ozel',      color: '#f59e0b', lead: 7,  rep: 12, emoji: '⭐', presets: true,
+    g_ozel:      { group: 'ozel', req: true, name: 'Özel Gün', short: 'Özel gün', icon: 'g-ozel', color: '#f59e0b', lead: 7, rep: Y(1), auto: true, emoji: '⭐', presets: true,
                    who: 'Özel gün', ph: 'ör. Anneler Günü',
                    hint: 'Hazır günlerden birini seçersen tarih otomatik dolar; Anneler / Babalar Günü gibi her yıl değişen günler de doğru hesaplanır.' },
-    g_odeme:     { gen: true, name: 'Ödeme / Abonelik',  short: 'Ödeme',      icon: 'g-odeme',     color: '#14b8a6', lead: 3,  rep: 1,  emoji: '💳',
-                   who: 'Ne ödemesi?', ph: 'ör. İnternet faturası' },
-    g_saglik:    { gen: true, name: 'Sağlık / Randevu',  short: 'Randevu',    icon: 'g-saglik',    color: '#10b981', lead: 2,  rep: 0,  emoji: '🩺', time: true, place: true,
+    g_davet:     { group: 'etkinlik', req: true, name: 'Davet / Etkinlik', short: 'Etkinlik', icon: 'g-davet', color: '#7c5cff', lead: 3, rep: Y(1), auto: false, emoji: '🎉', time: true, place: true,
+                   who: 'Etkinlik', ph: 'ör. Ali ile Zeynep’in düğünü' },
+    g_saglik:    { group: 'saglik', req: true, name: 'Randevu / Kontrol', short: 'Randevu', icon: 'g-saglik', color: '#10b981', lead: 2, rep: M(6), auto: false, emoji: '🩺', time: true, place: true,
                    who: 'Randevu', ph: 'ör. Diş hekimi kontrolü' },
-    g_diger:     { gen: true, name: 'Diğer',             short: 'Hatırlatıcı', icon: 'g-diger',    color: '#64748b', lead: 3,  rep: 0,  emoji: '🔔', time: true, place: true,
-                   who: 'Başlık', ph: 'ör. Pasaport yenileme' },
+    g_ilac:      { group: 'saglik', req: true, name: 'İlaç / Aşı', short: 'İlaç / aşı', icon: 'c-ilkyardim', color: '#0ea5e9', lead: 3, rep: M(1), auto: true, emoji: '💊',
+                   who: 'Ne?', ph: 'ör. Grip aşısı, reçete yenileme' },
+    g_odeme:     { group: 'odeme', req: true, name: 'Ödeme / Fatura', short: 'Ödeme', icon: 'g-odeme', color: '#14b8a6', lead: 3, rep: M(1), auto: true, emoji: '💳', cost: true,
+                   who: 'Ne ödemesi?', ph: 'ör. İnternet faturası', dateLbl: 'Son ödeme günü' },
+    g_abonelik:  { group: 'odeme', req: true, name: 'Abonelik', short: 'Abonelik', icon: 'i-refresh', color: '#0891b2', lead: 3, rep: M(1), auto: true, emoji: '🔁', cost: true,
+                   who: 'Hangi abonelik?', ph: 'ör. Müzik, spor salonu', dateLbl: 'Yenilenme günü' },
+    ehliyet:     { group: 'belge', name: 'Ehliyet Yenileme', short: 'Ehliyet', icon: 'c-ehliyet', color: '#6366f1', lead: 60, rep: Y(10), auto: true, emoji: '🪪',
+                   who: 'Başlık', ph: 'Ehliyet yenileme', dateLbl: 'Geçerlilik bitişi' },
+    b_belge:     { group: 'belge', req: true, name: 'Belge / Garanti', short: 'Belge', icon: 'i-file', color: '#8b5cf6', lead: 30, rep: Y(10), auto: false, emoji: '📄',
+                   who: 'Ne yenilenecek?', ph: 'ör. Pasaport, kimlik kartı, garanti', dateLbl: 'Son geçerlilik tarihi',
+                   hint: 'Pasaport, kimlik, garanti belgesi gibi bitiş tarihi olan her şey.' },
+    g_diger:     { group: 'diger', req: true, name: 'Genel hatırlatıcı', short: 'Hatırlatıcı', icon: 'g-diger', color: '#64748b', lead: 3, rep: Y(1), auto: false, emoji: '🔔', time: true, place: true,
+                   who: 'Başlık', ph: 'ör. Bitkileri sula' },
   };
-  const CAR_CATS = Object.entries(CATS).filter(([, c]) => !c.gen);
-  const GEN_CATS = Object.entries(CATS).filter(([, c]) => c.gen);
-  const isGen = it => !!CATS[it?.cat]?.gen;
-  const REPEATS = [[0, 'Tek seferlik'], [1, 'Her ay'], [3, '3 ayda bir'], [6, '6 ayda bir'], [12, 'Her yıl']];
-  const repeatText = m => (REPEATS.find(r => r[0] === +m) || [0, `${m} ayda bir`])[1];
+  const typeOf = it => TYPES[it?.cat] || TYPES.g_diger;
+  const typesOf = g => Object.entries(TYPES).filter(([, t]) => t.group === g);
+  const firstTypeOf = g => (typesOf(g)[0] || ['g_diger'])[0];
+  const allCats = () => [...Object.entries(GROUPS).map(([id, c]) => ({ id, ...c, builtin: true })), ...S.data.categories];
+  const catById = id => GROUPS[id] ? { id, ...GROUPS[id], builtin: true } : S.data.categories.find(c => c.id === id) || null;
+  const catOf = it => (it.category && catById(it.category)) ? it.category : typeOf(it).group;
+
+  /* Tekrar aralıkları */
+  const UNIT = { d: ['gün', 'günde', 'Her gün'], w: ['hafta', 'haftada', 'Her hafta'], m: ['ay', 'ayda', 'Her ay'], y: ['yıl', 'yılda', 'Her yıl'] };
+  const REP_PRESETS = [[1, 'w'], [2, 'w'], [1, 'm'], [3, 'm'], [6, 'm'], [1, 'y'], [2, 'y']];
+  const repText = r => !r || !UNIT[r.u] ? 'Tek seferlik' : +r.n === 1 ? UNIT[r.u][2] : `${r.n} ${UNIT[r.u][1]} bir`;
+  const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  const DAYS = ['pazar', 'pazartesi', 'salı', 'çarşamba', 'perşembe', 'cuma', 'cumartesi'];
+  const ruleText = rule => { const [m, n, d] = String(rule).split(':').map(Number); return `${MONTHS[m - 1]} ayının ${n}. ${DAYS[d]} günü`; };
   /* Özel gün hazır listesi. rule: "ay:hafta:gün" → o ayın n. haftasının günü (0 = pazar); her yıl yeniden hesaplanır. */
   const PRESETS = [
     { t: 'Yılbaşı', md: '01-01' },
@@ -69,12 +104,11 @@
     { t: 'Babalar Günü', rule: '6:3:0' },
     { t: 'Öğretmenler Günü', md: '11-24' },
   ];
-  const PERIODS = [0, 1, 3, 6, 12, 24, 36, 48, 60, 72, 120];
   const VCOLORS = ['#2f6bff', '#00b3a4', '#ff7a00', '#e5484d', '#7c5cff', '#12a46b', '#f59e0b', '#ec4899', '#64748b'];
   const THEMES = [
-    { id: 'system', name: 'Sistem',  p: ['linear-gradient(90deg,#eef1f6 50%,#0d1117 50%)', '#8b96ad', '#2f6bff'] },
-    { id: 'light',  name: 'Açık',    p: ['#eef1f6', '#ffffff', '#2f6bff'] },
-    { id: 'dark',   name: 'Koyu',    p: ['#0d1117', '#1c2230', '#5b8cff'] },
+    { id: 'system', name: 'Sistem',  p: ['linear-gradient(90deg,#f1eff9 50%,#0e0b1a 50%)', '#8b86a8', '#7048ff'] },
+    { id: 'light',  name: 'Açık',    p: ['#f1eff9', '#ffffff', '#6a42f5'] },
+    { id: 'dark',   name: 'Koyu',    p: ['#0e0b1a', '#1d1830', '#a284ff'] },
     { id: 'carbon', name: 'Karbon',  p: ['#0a0a0b', '#1b1b1e', '#ff3b30'] },
     { id: 'sand',   name: 'Kum',     p: ['#f4efe6', '#fffcf7', '#c2581b'] },
     { id: 'ocean',  name: 'Okyanus', p: ['#071a24', '#112d3c', '#22c3ff'] },
@@ -88,6 +122,7 @@
   const icon = (id, cls = 'i') => `<svg class="${cls}"><use href="#${id}"/></svg>`;
   const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
   const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
+  const clone = o => JSON.parse(JSON.stringify(o));
 
   const pad = n => String(n).padStart(2, '0');
   const toISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -102,38 +137,85 @@
   const fmtMoney = n => (Number(n) || 0).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 });
   const fmtNum = n => Math.round(Number(n) || 0).toLocaleString('tr-TR');
 
+  /* ---- Tekrar hesabı: her tekrar başlangıç tarihinden yeniden hesaplanır (31 Ocak + 6 ay = 31 Temmuz, kayma olmaz) ---- */
+  const stepDate = (base, k, r) => r.u === 'd' ? addDays(base, k * r.n) : r.u === 'w' ? addDays(base, 7 * k * r.n) : addMonths(base, k * r.n * (r.u === 'y' ? 12 : 1));
+  const repDays = r => r.n * ({ d: 1, w: 7, m: 30.44, y: 365.25 }[r.u] || 365);
+  const isLoop = it => !!it.auto && (!!it.rule || (!!it.rep && +it.rep.n > 0 && !!UNIT[it.rep.u]));
   function nextMtv(after) {
     const y = after.getFullYear();
     return [new Date(y, 0, 31), new Date(y, 6, 31), new Date(y + 1, 0, 31), new Date(y + 1, 6, 31)].find(d => d > after);
   }
-  function computeDue(catKey, startISO, months) {
+  /** Başlangıç tarihinden bir sonraki dönem sonu (araç kayıtları). */
+  function computeNext(type, startISO, rep) {
     const s = parseISO(startISO); if (!s) return '';
-    if (CATS[catKey]?.mtv) return toISO(nextMtv(s));
-    months = +months || 0; if (!months) return '';
-    return toISO(addMonths(s, months));
+    if (TYPES[type]?.mtv) return toISO(nextMtv(s));
+    if (!rep || !(+rep.n > 0)) return '';
+    return toISO(stepDate(s, 1, rep));
   }
-  function periodText(it) {
-    const c = CATS[it.cat] || CATS.diger;
-    if (c.mtv) return 'Ocak / Temmuz taksitleri';
-    const m = +it.periodMonths || 0;
-    let t = !m ? '' : (m % 12 === 0 ? `${m / 12} yıl` : `${m} ay`);
-    if (+it.periodKm > 0) t = (t ? t + ' · ' : '') + `${fmtNum(it.periodKm)} km`;
-    return t || 'Tek seferlik';
+  function ruleDate(rule, y) {
+    const [m, n, dow] = String(rule).split(':').map(Number);
+    const first = new Date(y, m - 1, 1);
+    return new Date(y, m - 1, 1 + ((dow - first.getDay() + 7) % 7) + (n - 1) * 7);
   }
-  function periodLabel(m) { return !m ? 'Tek seferlik / süresiz' : (m % 12 === 0 ? `${m / 12} yıl` : `${m} ay`); }
+  /** from tarihinden (dahil) sonraki ilk tekrar; step = kaç tekrar ileri/geri. Döngü kapalıysa tarihin kendisi. */
+  function occurrence(it, from, step = 0) {
+    const loop = isLoop(it);
+    if (loop && it.rule) {
+      let y = from.getFullYear();
+      if (ruleDate(it.rule, y) < from) y++;
+      return ruleDate(it.rule, y + step);
+    }
+    const base = parseISO(it.date); if (!base) return null;
+    if (!loop) return step ? null : base;
+    const r = it.rep;
+    let k = 0;
+    if (base < from) {
+      k = Math.max(0, Math.floor(diffDays(from, base) / repDays(r)) - 1);
+      while (stepDate(base, k, r) < from) k++;
+    }
+    return stepDate(base, k + step, r);
+  }
 
   /* ================= Durum ================= */
   const S = {
     data: null,
-    view: { mod: 'all', vehicle: 'all', filter: 'all', q: '', sort: 'date' },
+    view: { mod: 'active', cat: '', vehicle: 'all', filter: 'all', q: '', sort: 'date' },
     sync: { state: IS_WEB ? 'connecting' : 'local', user: null, error: '', note: '', lastSync: 0, pending: false },
     lastDay: toISO(today()),
   };
-  const defaultData = () => ({ app: APP.name, version: 1, updatedAt: 0, settings: { theme: 'system', notify: true, lastVehicle: 'all', syncBannerDismissed: false }, vehicles: [], items: [] });
+  const defaultData = () => ({ app: APP.name, version: 2, updatedAt: 0, settings: { theme: 'system', notify: true, lastVehicle: 'all', syncBannerDismissed: false }, vehicles: [], items: [], categories: [] });
+  const repOf = m => !m ? null : m % 12 === 0 ? Y(m / 12) : M(m);
+  /** TakeCar-e (v1) kayıtlarını tek tip hatırlatıcıya çevirir. Belirlenimci: her cihaz aynı sonucu üretir (senkron çakışmaz). */
+  function migrateItem(i) {
+    if (!i || typeof i !== 'object' || !i.id) return null;
+    if (i.v === 2) return { history: [], ...i };
+    const o = { history: [], ...i, v: 2 };
+    if (!TYPES[o.cat]) o.cat = 'g_diger';
+    const ty = TYPES[o.cat];
+    if ('due' in i || 'periodMonths' in i) {          // eski araç kaydı: start → due, periodMonths
+      const m = ty.mtv ? 6 : +i.periodMonths || 0;
+      o.date = i.due || '';
+      o.rep = repOf(m) || { ...ty.rep };
+      o.auto = !!m && !!o.date;
+    } else {                                          // eski diğer hatırlatıcı: date + repeatMonths / rule
+      const m = +i.repeatMonths || 0;
+      o.rep = i.rule ? Y(1) : repOf(m) || { ...ty.rep };
+      o.auto = !!(i.rule || m);
+    }
+    delete o.due; delete o.periodMonths; delete o.repeatMonths;
+    return o;
+  }
   function normalize(d) {
     const base = defaultData();
     d = d && typeof d === 'object' ? d : {};
-    return { ...base, ...d, settings: { ...base.settings, ...(d.settings || {}) }, vehicles: Array.isArray(d.vehicles) ? d.vehicles : [], items: Array.isArray(d.items) ? d.items.map(i => ({ history: [], ...i })) : [] };
+    const arr = a => Array.isArray(a) ? a : [];
+    return {
+      ...base, ...d, app: APP.name, version: 2,
+      settings: { ...base.settings, ...(d.settings || {}) },
+      vehicles: arr(d.vehicles),
+      items: arr(d.items).map(migrateItem).filter(Boolean),
+      categories: arr(d.categories).filter(c => c && c.id && c.name),
+    };
   }
   function loadLocal() { try { return normalize(JSON.parse(localStorage.getItem(LS_KEY) || 'null')); } catch { return defaultData(); } }
   function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(S.data)); } catch (e) { console.warn(e); } }
@@ -142,9 +224,25 @@
     if (window.TCSync) window.TCSync.changed();
   }
 
-  const vehicleById = id => S.data.vehicles.find(v => v.id === id);
+  const vehicleById = id => id ? S.data.vehicles.find(v => v.id === id) : null;
   const itemById = id => S.data.items.find(i => i.id === id);
   const vLabel = v => v ? (v.plate || v.name) : '—';
+  const defaultVehicle = () => (S.view.vehicle !== 'all' && vehicleById(S.view.vehicle)) ? S.view.vehicle : (S.data.vehicles[0]?.id || '');
+
+  function newItem(type) {
+    const ty = TYPES[type] || TYPES.g_diger;
+    const t = toISO(today());
+    const it = {
+      v: 2, id: uid(), cat: type, category: '', title: '', date: '', time: '', place: '', notes: '', leadDays: '',
+      auto: !!ty.auto, rep: { ...(ty.rep || Y(1)) }, rule: '',
+      vehicleId: ty.car ? defaultVehicle() : '', start: ty.car ? t : '', cost: '', detail: '', dot: '',
+      periodKm: ty.usesKm ? ty.km : '', startKm: '', history: [], createdAt: new Date().toISOString(),
+    };
+    if (ty.car) it.date = computeNext(type, t, it.rep);
+    else if (!ty.blankDate) it.date = t;
+    if (ty.usesKm) it.startKm = vehicleById(it.vehicleId)?.km || '';
+    return it;
+  }
 
   function dailyKm(v) {
     let log = (v.kmLog || []).filter(e => parseISO(e.date) && num(e.km) != null).sort((a, b) => a.date.localeCompare(b.date));
@@ -160,55 +258,13 @@
     return null;
   }
 
-  /* ---- Diğer hatırlatıcılar: tekrar eden tarihler kendiliğinden bir sonraki yıla / aya geçer ---- */
-  function ruleDate(rule, y) {
-    const [m, n, dow] = String(rule).split(':').map(Number);
-    const first = new Date(y, m - 1, 1);
-    return new Date(y, m - 1, 1 + ((dow - first.getDay() + 7) % 7) + (n - 1) * 7);
-  }
-  /** from tarihinden (dahil) sonraki ilk tekrar; step = kaç tekrar ileri/geri. */
-  function occurrence(it, from, step = 0) {
-    if (it.rule) {
-      let y = from.getFullYear();
-      if (ruleDate(it.rule, y) < from) y++;
-      return ruleDate(it.rule, y + step);
-    }
-    const base = parseISO(it.date); if (!base) return null;
-    const m = +it.repeatMonths || 0;
-    if (!m) return step ? null : base;
-    let k = 0;
-    if (base < from) {
-      k = Math.max(0, Math.floor(((from.getFullYear() - base.getFullYear()) * 12 + from.getMonth() - base.getMonth()) / m) - 1);
-      while (addMonths(base, k * m) < from) k++;
-    }
-    return addMonths(base, (k + step) * m);
-  }
-  function evalGen(it) {
-    const c = CATS[it.cat], t = today();
-    const lead = num(it.leadDays) ?? c.lead;
-    const due = occurrence(it, t);
-    if (!due) return { due: null, days: null, status: 'none', pct: 0, lead, gen: true };
-    const days = diffDays(due, t);
-    const prev = occurrence(it, t, -1);
-    const start = prev || parseISO((it.createdAt || '').slice(0, 10));
-    let total = start ? diffDays(due, start) : 365;
-    if (total <= 0) total = Math.max(days, 1);
-    const past = days < 0;
-    const status = past ? 'past' : days <= Math.min(2, lead) ? 'danger' : days <= lead ? 'warn' : 'ok';
-    const base = parseISO(it.date);
-    const nth = c.nth && +it.repeatMonths === 12 && !it.rule && base ? due.getFullYear() - base.getFullYear() : 0;
-    return { due, days, status, pct: past ? 0 : clamp(days / total, 0, 1), start, lead, past, gen: true, nth, late: false };
-  }
-  const nthText = (it, ev) => ev.nth > 0 ? (CATS[it.cat].nth === 'yaş' ? `${ev.nth} yaşına giriyor` : `${ev.nth}. yıl`) : '';
-  const genWhen = (it, ev) => ev.due ? fmtDate(ev.due) + (it.time ? ' · ' + it.time : '') : '—';
-
+  /* ================= Değerlendirme ================= */
   function evalItem(it) {
-    if (isGen(it)) return evalGen(it);
+    const ty = typeOf(it), t = today();
+    const lead = num(it.leadDays) ?? ty.lead;
+    const loop = isLoop(it);
+    let due = occurrence(it, t), byKm = false, km = null;
     const v = vehicleById(it.vehicleId);
-    const c = CATS[it.cat] || CATS.diger;
-    const t = today();
-    const start = parseISO(it.start);
-    let due = parseISO(it.due), byKm = false, km = null;
     if (+it.periodKm > 0 && num(it.startKm) != null && v) {
       const cur = +v.km || 0;
       const target = +it.startKm + +it.periodKm;
@@ -219,34 +275,45 @@
       if (rem <= 0) { if (!due || due > t) due = t; byKm = true; }
       else if (est && (!due || est < due)) { due = est; byKm = true; }
     }
-    const lead = num(it.leadDays) ?? c.lead;
-    if (!due) return { due: null, days: null, status: 'none', pct: 0, byKm, km, start, lead };
+    if (!due) return { due: null, days: null, status: 'none', pct: 0, lead, loop, km, byKm, nth: 0 };
     const days = diffDays(due, t);
-    let status = (days <= 7) ? 'danger' : (days <= lead ? 'warn' : 'ok');
-    const kmOver = km && km.rem <= 0;
-    if (kmOver) status = 'danger';
-    let total = start ? diffDays(due, start) : (+it.periodMonths ? it.periodMonths * 30.4 : 365);
+    const kmOver = !!(km && km.rem <= 0);
+    const past = days < 0 && !kmOver;
+    const dangerDays = Math.min(ty.car ? 7 : 2, lead);
+    const status = past ? 'past' : kmOver || days <= dangerDays ? 'danger' : days <= lead ? 'warn' : 'ok';
+    const prev = loop ? occurrence(it, t, -1) : null;
+    const start = prev || parseISO(it.start) || parseISO((it.createdAt || '').slice(0, 10));
+    let total = start ? diffDays(due, start) : 365;
     if (total <= 0) total = Math.max(days, 1);
-    const pct = kmOver || days < 0 ? 0 : clamp(days / total, 0, 1);
-    return { due, days, status, pct, byKm, km, start, lead, late: days < 0 || kmOver, kmOver };
+    const anchor = parseISO(it.anchor || it.date);
+    const nth = ty.nth && loop && !it.rule && it.rep?.u === 'y' && +it.rep.n === 1 && anchor ? due.getFullYear() - anchor.getFullYear() : 0;
+    return { due, days, status, pct: past || kmOver ? 0 : clamp(days / total, 0, 1), start, lead, past, loop, nth, km, byKm, kmOver };
   }
-  const sortKey = ev => ev.kmOver ? -1e6 : ev.past ? 1e8 - ev.days : (ev.days ?? 1e9);
+  const nthText = (it, ev) => ev.nth > 0 ? (typeOf(it).nth === 'yaş' ? `${ev.nth} yaşına giriyor` : `${ev.nth}. yıl`) : '';
+  const sortKey = ev => ev.kmOver ? -1e6 : (ev.days ?? 1e9);
+  function loopText(it) {
+    const ty = typeOf(it);
+    let t = !isLoop(it) ? 'Tek seferlik' : it.rule ? 'Her yıl' : ty.mtv ? 'Ocak / Temmuz' : repText(it.rep);
+    if (+it.periodKm > 0) t += ` · ${fmtNum(it.periodKm)} km`;
+    return t;
+  }
   function dayText(ev) {
     if (ev.kmOver) return 'kilometre doldu';
     if (ev.days == null) return 'tarih yok';
-    if (ev.gen) return ev.days < 0 ? `${fmtNum(-ev.days)} gün önceydi` : ev.days === 0 ? 'bugün' : ev.days === 1 ? 'yarın' : `${fmtNum(ev.days)} gün kaldı`;
-    if (ev.days < 0) return `${fmtNum(-ev.days)} gün gecikti`;
-    if (ev.days === 0) return 'bugün son gün';
-    return `${fmtNum(ev.days)} gün kaldı`;
+    if (ev.past) return ev.days === -1 ? 'dündü' : `${fmtNum(-ev.days)} gün önceydi`;
+    return ev.days === 0 ? 'bugün' : ev.days === 1 ? 'yarın' : `${fmtNum(ev.days)} gün kaldı`;
   }
   function statusText(ev) {
     if (ev.kmOver) return 'Km aşıldı';
-    if (ev.status === 'none') return 'Tarih girilmemiş';
-    if (ev.gen) return ev.past ? 'Geçti' : ev.days === 0 ? 'Bugün' : ev.days === 1 ? 'Yarın' : { danger: 'Çok yakın', warn: 'Yaklaşıyor', ok: 'Zamanı var' }[ev.status];
-    if (ev.days < 0) return 'Gecikti';
+    if (ev.status === 'none') return 'Tarih yok';
+    if (ev.past) return 'Süresi doldu';
     if (ev.days === 0) return 'Bugün';
+    if (ev.days === 1) return 'Yarın';
     return { danger: 'Çok yakın', warn: 'Yaklaşıyor', ok: 'Zamanı var' }[ev.status];
   }
+  const withEv = list => list.map(it => ({ it, ev: evalItem(it) }));
+  const activeAll = () => withEv(S.data.items).filter(x => !x.ev.past);
+  const pastAll = () => withEv(S.data.items).filter(x => x.ev.past);
 
   /* ================= Tema ================= */
   const mq = matchMedia('(prefers-color-scheme: dark)');
@@ -260,48 +327,60 @@
   /* ================= Görünüm: ana ekran ================= */
   function render() {
     applyTheme();
-    const d = S.data, app = $('#app'), mod = S.view.mod;
     paintTabs();
-    if (mod === 'genel' && S.view.filter === 'late') S.view.filter = 'all';
-    if (mod === 'arac') {
-      if (!d.vehicles.length) { app.innerHTML = bannerHTML() + emptyHTML(); return; }
-      if (S.view.vehicle !== 'all' && !vehicleById(S.view.vehicle)) S.view.vehicle = 'all';
-      const v = S.view.vehicle === 'all' ? null : vehicleById(S.view.vehicle);
-      const scoped = scopedList();
-      app.innerHTML = bannerHTML() + vehicleBarHTML() + heroHTML(scoped) + (v ? vinfoHTML(v) : '') + toolbarHTML(scoped) + `<div id="grid-wrap"></div>`;
+    const app = $('#app'), mod = S.view.mod;
+    let html = bannerHTML();
+    if (!S.data.items.length && mod === 'active') { app.innerHTML = html + welcomeHTML(); return; }
+    if (mod === 'active') {
+      const list = activeAll();
+      html += heroHTML(list) + toolbarHTML(list) + `<div id="grid-wrap"></div>`;
+    } else if (mod === 'cats') {
+      if (!catById(S.view.cat)) S.view.cat = (allCats().find(c => S.data.items.some(i => catOf(i) === c.id)) || allCats()[0]).id;
+      html += catsBarHTML();
+      const c = catById(S.view.cat);
+      if (c.id === 'arac') {
+        if (S.view.vehicle !== 'all' && !vehicleById(S.view.vehicle)) S.view.vehicle = 'all';
+        html += vehicleBarHTML();
+        const v = vehicleById(S.view.vehicle);
+        if (v) html += vinfoHTML(v);
+      }
+      const list = scopedList();
+      html += catHeadHTML(c, list) + (list.length ? toolbarHTML(list) : '') + `<div id="grid-wrap"></div>`;
     } else {
-      const scoped = scopedList();
-      if (!scoped.length) { app.innerHTML = bannerHTML() + (mod === 'genel' ? emptyGenHTML() : welcomeHTML()); return; }
-      app.innerHTML = bannerHTML() + heroHTML(scoped) + toolbarHTML(scoped) + `<div id="grid-wrap"></div>`;
+      const list = pastAll();
+      html += pastHeadHTML(list) + (list.length ? toolbarHTML(list) : '') + `<div id="grid-wrap"></div>`;
     }
+    app.innerHTML = html;
+    // Dar ekranda kategori şeridi yatay kayar: seçili kart görünür kalsın
+    const strip = $('.cat-cards'), sel = $('.cat-card.active');
+    if (strip && sel && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = Math.max(0, sel.offsetLeft - strip.offsetLeft - 12);
     renderGrid();
     tick();
   }
-  const carVisible = it => !isGen(it) && !!vehicleById(it.vehicleId);
-  function scopedList(mod = S.view.mod) {
-    return S.data.items
-      .filter(i => mod === 'genel' ? isGen(i) : mod === 'arac' ? carVisible(i) && (S.view.vehicle === 'all' || i.vehicleId === S.view.vehicle) : isGen(i) || carVisible(i))
-      .map(it => ({ it, ev: evalItem(it) }));
+  function scopedList() {
+    const mod = S.view.mod;
+    if (mod === 'past') return pastAll();
+    if (mod === 'cats') return activeAll().filter(({ it }) => catOf(it) === S.view.cat && (S.view.cat !== 'arac' || S.view.vehicle === 'all' || it.vehicleId === S.view.vehicle));
+    return activeAll();
   }
   function paintTabs() {
-    const counts = { all: 0, arac: 0, genel: 0 };
-    S.data.items.forEach(it => { const ev = evalItem(it); if (ev.status !== 'danger') return; if (isGen(it)) counts.genel++; else if (carVisible(it)) counts.arac++; });
-    counts.all = counts.arac + counts.genel;
+    const all = withEv(S.data.items);
+    const counts = { active: all.filter(x => !x.ev.past && x.ev.status === 'danger').length, cats: 0, past: all.filter(x => x.ev.past).length };
     $$('#tabs [data-v]').forEach(b => {
       const m = b.dataset.v;
       b.classList.toggle('active', m === S.view.mod);
       b.querySelector('.badge')?.remove();
-      if (counts[m]) b.insertAdjacentHTML('beforeend', `<span class="badge">${counts[m]}</span>`);
+      if (counts[m]) b.insertAdjacentHTML('beforeend', `<span class="badge${m === 'past' ? ' muted' : ''}">${counts[m]}</span>`);
     });
   }
-  function setTab(m) {
-    if (!['all', 'arac', 'genel'].includes(m)) m = 'all';
-    S.view.mod = m; S.view.filter = 'all'; S.view.q = '';
+  function setTab(m, extra = {}) {
+    if (!['active', 'cats', 'past'].includes(m)) m = 'active';
+    S.view = { ...S.view, mod: m, filter: 'all', q: '', ...extra };
     render(); scrollTo({ top: 0 });
   }
 
   function bannerHTML() {
-    const st = S.sync.state, has = S.data.vehicles.length > 0;
+    const st = S.sync.state, has = S.data.items.length > 0 || S.data.vehicles.length > 0;
     if (!IS_WEB && ONLINE_URL) {
       return `<div class="banner">${icon('i-cloud-off')}<div class="grow">Bu sürüm bilgisayardaki dosyadan açıldı ve yalnızca bu tarayıcıda saklıyor. Google Drive senkronu <b>online sürümde</b>.</div>${has ? `<button class="btn sm primary" data-act="move-online">${icon('i-upload')}Verilerimi online sürüme taşı</button>` : `<a class="btn sm primary" href="${esc(ONLINE_URL)}">Online sürümü aç</a>`}</div>`;
     }
@@ -314,42 +393,60 @@
     return '';
   }
 
-  function emptyHTML() {
+  const QUICK = ['g_dogum', 'g_yildonumu', 'g_davet', 'g_saglik', 'g_odeme', 'g_abonelik', 'b_belge', 'muayene', 'trafik', 'g_diger'];
+  const quickHTML = () => QUICK.map(k => { const t = TYPES[k]; return `<button class="cat-opt" data-act="new" data-type="${k}" style="--cc:${t.color}">${icon(t.icon)}<span>${esc(t.name)}</span></button>`; }).join('');
+  function welcomeHTML() {
     return `<div class="empty">
-      <div class="big">${icon('i-car')}</div>
-      <h2>TakeCar-e'ye hoş geldin</h2>
-      <p>Başlamak için ilk aracını ekle. Muayene, sigorta, MTV ve bakım tarihlerini hızlıca girebilirsin.</p>
-      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-        <button class="btn primary" data-act="add-vehicle">${icon('i-plus')}İlk aracını ekle</button>
+      <img class="big-logo" src="assets/icon.svg?v=4" alt="">
+      <h2>Memora’ya hoş geldin</h2>
+      <p>Doğum günleri, yıldönümleri, randevular, ödemeler, belgeler ve aracının muayene, sigorta, bakım tarihleri… Hepsi tek yerde, geri sayımla. Sürekli tekrar edenler döngüde kendiliğinden yenilenir.</p>
+      <div class="cat-grid quick-gen">${quickHTML()}</div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px">
         ${S.sync.state === 'signedout' ? `<button class="btn" data-act="sign-in">${icon('i-google')}Google Drive’a bağlan</button>` : ''}
-        <button class="btn" data-act="import-json">${icon('i-upload')}Yedekten / veri dosyasından yükle</button>
+        <button class="btn" data-act="add-vehicle">${icon('i-car')}Araç ekle</button>
+        <button class="btn" data-act="import-json">${icon('i-upload')}Yedekten yükle</button>
       </div></div>`;
   }
 
-  const genQuick = () => GEN_CATS.map(([k, c]) => `<button class="cat-opt" data-act="new-gen" data-cat="${k}" style="--cc:${c.color}">${icon(c.icon)}<span>${esc(c.name)}</span></button>`).join('');
-  function emptyGenHTML() {
-    return `<div class="empty">
-      <div class="big">${icon('g-diger')}</div>
-      <h2>Hatırlanacak günler</h2>
-      <p>Doğum günleri, yıldönümleri, davetler, randevular, ödemeler… Bir kez gir; tekrar edenler her yıl kendiliğinden yenilenir.</p>
-      <div class="cat-grid quick-gen">${genQuick()}</div></div>`;
+  function catsBarHTML() {
+    const act = activeAll();
+    const cards = allCats().map(c => {
+      const list = act.filter(x => catOf(x.it) === c.id);
+      const d = list.filter(x => x.ev.status === 'danger').length;
+      return `<button class="cat-card ${S.view.cat === c.id ? 'active' : ''}" data-act="sel-cat" data-id="${esc(c.id)}" style="--cc:${esc(c.color)}">
+        <span class="cat-icon">${icon(c.icon)}</span><span class="cc-txt"><b>${esc(c.name)}</b><small>${list.length ? list.length + ' aktif' : 'Boş'}</small></span>${d ? `<span class="badge">${d}</span>` : ''}</button>`;
+    });
+    cards.push(`<button class="cat-card add" data-act="new-cat"><span class="cat-icon">${icon('i-plus')}</span><span class="cc-txt"><b>Yeni kategori</b><small>Kendi etiketin</small></span></button>`);
+    return `<div class="cat-cards">${cards.join('')}</div>`;
   }
-  function welcomeHTML() {
-    return `<div class="empty">
-      <div class="big">${icon('i-bell')}</div>
-      <h2>TakeCar-e'ye hoş geldin</h2>
-      <p>Aracının muayene, sigorta, MTV ve bakım tarihlerini; doğum günlerini, yıldönümlerini ve tüm önemli günleri tek yerde takip et.</p>
-      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:18px">
-        <button class="btn primary" data-act="add-vehicle">${icon('i-car')}Araç ekle</button>
-        ${S.sync.state === 'signedout' ? `<button class="btn" data-act="sign-in">${icon('i-google')}Google Drive’a bağlan</button>` : ''}
-        <button class="btn" data-act="import-json">${icon('i-upload')}Yedekten yükle</button>
-      </div>
-      <div class="sub-h" style="margin-top:6px">ya da bir hatırlatıcı ekle</div>
-      <div class="cat-grid quick-gen">${genQuick()}</div></div>`;
+  function catHeadHTML(c, list) {
+    const pastN = pastAll().filter(x => catOf(x.it) === c.id).length;
+    const soon = list.filter(x => x.ev.status === 'warn' || x.ev.status === 'danger').length;
+    const parts = [`${list.length} aktif`, soon ? `${soon} yaklaşan` : '', pastN ? `${pastN} geçmişte` : ''];
+    if (c.id === 'arac') {
+      const y = String(today().getFullYear());
+      const vids = new Set(S.view.vehicle === 'all' ? S.data.vehicles.map(v => v.id) : [S.view.vehicle]);
+      const spent = expenseEntries().filter(e => vids.has(e.it.vehicleId) && e.date.startsWith(y)).reduce((s, e) => s + e.cost, 0);
+      if (spent) parts.push(`${y} gideri ${fmtMoney(spent)}`);
+    }
+    return `<div class="cat-head" style="--cc:${esc(c.color)}">
+      <span class="cat-icon">${icon(c.icon)}</span>
+      <div class="grow"><div class="ch-name">${esc(c.name)}${c.builtin ? '' : ' <span class="mini-tag" style="--cc:var(--muted)">Senin kategorin</span>'}</div><div class="muted">${parts.filter(Boolean).join(' · ')}</div></div>
+      ${c.id === 'arac' ? `<button class="btn sm" data-act="expenses">${icon('i-chart')}<span class="lbl">Giderler</span></button>` : ''}
+      ${c.builtin ? '' : `<button class="btn sm ghost icon" data-act="edit-cat" data-id="${esc(c.id)}" title="Kategoriyi düzenle">${icon('i-edit')}</button>`}
+      <button class="btn sm primary" data-act="new" data-cat="${esc(c.id)}">${icon('i-plus')}<span class="lbl">Ekle</span></button>
+    </div>`;
+  }
+  function pastHeadHTML(list) {
+    return `<div class="cat-head past-head">
+      <span class="cat-icon" style="--cc:var(--muted)">${icon('i-history')}</span>
+      <div class="grow"><div class="ch-name">Geçmiş</div><div class="muted">Süresi dolmuş, tekrar etmeyen hatırlatıcılar. Döngüyü açar ya da yeni bir tarih verirsen yeniden aktif olur.</div></div>
+      ${list.length ? `<button class="btn sm danger" data-act="clear-past">${icon('i-trash')}<span class="lbl">Geçmişi temizle</span></button>` : ''}
+    </div>`;
   }
 
   function vehicleBarHTML() {
-    const all = S.data.items.filter(carVisible).map(it => ({ it, ev: evalItem(it) }));
+    const all = activeAll().filter(x => x.it.vehicleId && catOf(x.it) === 'arac');
     const badge = vid => all.filter(x => (vid === 'all' || x.it.vehicleId === vid) && x.ev.status === 'danger').length;
     const chip = (id, label, plate, color) => {
       const b = badge(id);
@@ -360,70 +457,41 @@
       ${S.data.vehicles.length > 1 ? chip('all', 'Tüm araçlar', '', '') : ''}
       ${S.data.vehicles.map(v => chip(v.id, v.name, v.plate, v.color)).join('')}
       <button class="chip add" data-act="add-vehicle">${icon('i-plus')}Araç ekle</button>
-      <button class="chip add" data-act="vehicles" title="Araçları yönet">${icon('i-gear')}Yönet</button>
+      ${S.data.vehicles.length ? `<button class="chip add" data-act="vehicles" title="Araçları yönet">${icon('i-gear')}Yönet</button>` : ''}
     </div>`;
   }
 
   function heroHTML(list) {
-    const dated = list.filter(x => x.ev.due && !x.ev.past).sort((a, b) => sortKey(a.ev) - sortKey(b.ev));
+    const dated = list.filter(x => x.ev.due).sort((a, b) => sortKey(a.ev) - sortKey(b.ev));
     const n = dated[0];
-    const late = list.filter(x => x.ev.late).length;
-    const soon = list.filter(x => !x.ev.late && !x.ev.past && x.ev.days != null && x.ev.days <= 30).length;
-    const week = list.filter(x => !x.ev.late && !x.ev.past && x.ev.days != null && x.ev.days <= 7).length;
-    const stat = (val, lbl, cls = '', style = '') => `<div class="stat ${cls}"><div class="stat-val" ${style}>${val}</div><div class="stat-lbl">${lbl}</div></div>`;
-    let statsInner;
-    if (S.view.mod === 'arac') {
-      const y = String(today().getFullYear());
-      const vids = new Set(S.view.vehicle === 'all' ? S.data.vehicles.map(v => v.id) : [S.view.vehicle]);
-      const spent = expenseEntries().filter(e => vids.has(e.it.vehicleId) && e.date.startsWith(y)).reduce((s, e) => s + e.cost, 0);
-      statsInner = stat(late, 'Geciken', late ? 'danger' : '') + stat(soon, '30 gün içinde', soon ? 'warn' : '') + stat(list.length, 'Takip edilen kayıt') + stat(fmtMoney(spent), `${y} gideri`, '', 'style="font-size:20px"');
-    } else if (S.view.mod === 'genel') {
-      const todayN = list.filter(x => x.ev.days === 0).length;
-      statsInner = stat(todayN, 'Bugün', todayN ? 'danger' : '') + stat(week, '7 gün içinde', week ? 'warn' : '') + stat(soon, '30 gün içinde') + stat(list.length, 'Hatırlatıcı');
-    } else {
-      const cars = list.filter(x => !x.ev.gen).length;
-      statsInner = stat(late, 'Geciken araç kaydı', late ? 'danger' : '') + stat(week, '7 gün içinde', week ? 'warn' : '') + stat(soon, '30 gün içinde') + stat(`${cars} <small>/</small> ${list.length - cars}`, 'Araç / diğer kayıt');
-    }
-    const stats = `<div class="stats">${statsInner}</div>`;
+    const todayN = list.filter(x => x.ev.days === 0).length;
+    const week = list.filter(x => x.ev.days != null && x.ev.days <= 7).length;
+    const soon = list.filter(x => x.ev.days != null && x.ev.days <= 30).length;
+    const stat = (val, lbl, cls = '') => `<div class="stat ${cls}"><div class="stat-val">${val}</div><div class="stat-lbl">${lbl}</div></div>`;
+    const stats = `<div class="stats">${stat(todayN, 'Bugün', todayN ? 'danger' : '') + stat(week, '7 gün içinde', week ? 'warn' : '') + stat(soon, '30 gün içinde') + stat(list.length, 'Aktif hatırlatıcı')}</div>`;
     if (!n) {
-      return `<section class="hero"><div style="position:relative;z-index:1"><div class="hero-label"><span class="pulse"></span>Henüz tarih yok</div>
-        <div class="hero-title">İlk kaydını ekle</div><div class="hero-sub">Sigorta, muayene, MTV, bakım… Tarihleri girdiğinde en yakın olanı burada canlı sayaçla göreceksin.</div>
-        <div style="margin-top:16px"><button class="btn primary" data-act="new-item">${icon('i-plus')}Yeni kayıt</button></div></div>${stats}</section>`;
+      return `<section class="hero"><div style="position:relative;z-index:1"><div class="hero-label"><span class="pulse"></span>Aktif hatırlatıcı yok</div>
+        <div class="hero-title">Yeni bir gün ekle</div><div class="hero-sub">Tarih verdiğin en yakın hatırlatıcı burada canlı sayaçla görünür.</div>
+        <div style="margin-top:16px"><button class="btn primary" data-act="new">${icon('i-plus')}Yeni hatırlatıcı</button></div></div>${stats}</section>`;
     }
-    const { it, ev } = n; const c = CATS[it.cat] || CATS.diger;
-    if (ev.gen) {
-      const [hh, mm] = (it.time || '').split(':').map(Number);
-      const at = new Date(ev.due); if (it.time) at.setHours(hh || 0, mm || 0);
-      const todayBox = ev.days === 0 && (!it.time || at <= new Date());
-      const right = todayBox
-        ? `<div class="countdown"><div class="cd-box wide"><div class="cd-num">${c.emoji} Bugün</div><div class="cd-lbl">${esc(c.short)}</div></div></div>`
-        : `<div class="countdown" data-target="${at.getTime()}">
+    const { it, ev } = n; const ty = typeOf(it); const v = vehicleById(it.vehicleId);
+    const at = new Date(ev.due);
+    if (it.time) { const [hh, mm] = it.time.split(':').map(Number); at.setHours(hh || 0, mm || 0); }
+    else if (ty.car) at.setDate(at.getDate() + 1); // araç tarihleri son gündür: gün bitene kadar say
+    let right;
+    if (ev.kmOver) right = `<div class="countdown"><div class="cd-box wide"><div class="cd-num">!</div><div class="cd-lbl">km doldu</div></div></div>`;
+    else if (ev.days === 0 && at <= new Date()) right = `<div class="countdown"><div class="cd-box wide"><div class="cd-num">${ty.emoji || '🚗'} Bugün</div><div class="cd-lbl">${esc(ty.short || ty.name)}</div></div></div>`;
+    else right = `<div class="countdown" data-target="${at.getTime()}">
           <div class="cd-box"><div class="cd-num" data-cd="d">0</div><div class="cd-lbl">Gün</div></div>
           <div class="cd-box"><div class="cd-num" data-cd="h">00</div><div class="cd-lbl">Saat</div></div>
           <div class="cd-box"><div class="cd-num" data-cd="m">00</div><div class="cd-lbl">Dakika</div></div>
           <div class="cd-box"><div class="cd-num" data-cd="s">00</div><div class="cd-lbl">Saniye</div></div></div>`;
-      return `<section class="hero st-${ev.status}">
-        <div style="position:relative;z-index:1">
-          <div class="hero-label"><span class="pulse"></span>Sıradaki gün</div>
-          <div class="hero-title">${esc(it.title || c.name)}</div>
-          <div class="hero-sub">${esc(c.short)}${nthText(it, ev) ? ' · ' + esc(nthText(it, ev)) : ''} · ${genWhen(it, ev)}${it.place ? ' · ' + esc(it.place) : ''}</div>
-          ${right}
-        </div>${stats}</section>`;
-    }
-    const v = vehicleById(it.vehicleId);
-    const target = addDays(ev.due, 1).getTime();
-    const right = ev.late
-      ? `<div class="countdown"><div class="cd-box"><div class="cd-num">${ev.kmOver ? '!' : fmtNum(-ev.days)}</div><div class="cd-lbl">${ev.kmOver ? 'km doldu' : 'gün gecikti'}</div></div></div>`
-      : `<div class="countdown" data-target="${target}">
-          <div class="cd-box"><div class="cd-num" data-cd="d">0</div><div class="cd-lbl">Gün</div></div>
-          <div class="cd-box"><div class="cd-num" data-cd="h">00</div><div class="cd-lbl">Saat</div></div>
-          <div class="cd-box"><div class="cd-num" data-cd="m">00</div><div class="cd-lbl">Dakika</div></div>
-          <div class="cd-box"><div class="cd-num" data-cd="s">00</div><div class="cd-lbl">Saniye</div></div></div>`;
+    const sub = [ty.short || ty.name, nthText(it, ev), v ? v.name + (v.plate ? ' · ' + v.plate : '') : '', fmtDate(ev.due) + (it.time ? ' · ' + it.time : '') + (ev.byKm ? ' (km tahmini)' : ''), it.place].filter(Boolean).map(esc).join(' · ');
     return `<section class="hero st-${ev.status}">
       <div style="position:relative;z-index:1">
-        <div class="hero-label"><span class="pulse"></span>${ev.late ? 'Gecikmiş kayıt' : 'Sıradaki tarih'}</div>
-        <div class="hero-title">${esc(it.title || c.name)}</div>
-        <div class="hero-sub">${esc(v.name)}${v.plate ? ' · ' + esc(v.plate) : ''} · ${fmtDate(ev.due)}${ev.byKm ? ' (km tahmini)' : ''}</div>
+        <div class="hero-label"><span class="pulse"></span>Sıradaki${ev.loop ? ` <span class="loop-led on static" title="Döngü açık">Döngü</span>` : ''}</div>
+        <div class="hero-title">${esc(it.title || ty.name)}</div>
+        <div class="hero-sub">${sub}</div>
         ${right}
       </div>${stats}</section>`;
   }
@@ -443,124 +511,97 @@
   }
 
   function toolbarHTML(list) {
+    const mod = S.view.mod, f = S.view.filter, s = S.view.sort;
     const soon = list.filter(x => x.ev.status === 'warn' || x.ev.status === 'danger').length;
-    const late = list.filter(x => x.ev.late).length;
-    const f = S.view.filter, s = S.view.sort, mod = S.view.mod;
-    const ph = mod === 'arac' ? 'Ara: kasko, lastik, plaka…' : mod === 'genel' ? 'Ara: isim, etkinlik, yer…' : 'Ara: kasko, plaka, isim, etkinlik…';
+    const loops = list.filter(x => x.ev.loop).length;
     return `<div class="toolbar">
-      <div class="search">${icon('i-search')}<input type="search" id="q" placeholder="${ph}" value="${esc(S.view.q)}"></div>
-      <div class="seg">
+      <div class="search">${icon('i-search')}<input type="search" id="q" placeholder="Ara: isim, plaka, yer, not…" value="${esc(S.view.q)}"></div>
+      ${mod === 'past' ? '' : `<div class="seg">
         <button class="${f === 'all' ? 'active' : ''}" data-act="filter" data-v="all">Tümü (${list.length})</button>
         <button class="${f === 'soon' ? 'active' : ''}" data-act="filter" data-v="soon">Yaklaşan (${soon})</button>
-        ${mod === 'genel' ? '' : `<button class="${f === 'late' ? 'active' : ''}" data-act="filter" data-v="late">Geciken (${late})</button>`}
-      </div>
-      <div class="seg seg-sort">
+        <button class="${f === 'loop' ? 'active' : ''}" data-act="filter" data-v="loop">Döngüde (${loops})</button>
+      </div>`}
+      ${mod === 'active' ? `<div class="seg seg-sort">
         <button class="${s === 'date' ? 'active' : ''}" data-act="sort" data-v="date">Tarihe göre</button>
         <button class="${s === 'cat' ? 'active' : ''}" data-act="sort" data-v="cat">Kategoriye göre</button>
-      </div>
+      </div>` : ''}
     </div>`;
   }
 
   function renderGrid() {
     const wrap = $('#grid-wrap'); if (!wrap) return;
     const q = S.view.q.trim().toLocaleLowerCase('tr');
-    let list = scopedList();
-    if (S.view.filter === 'soon') list = list.filter(x => x.ev.status === 'warn' || x.ev.status === 'danger');
-    if (S.view.filter === 'late') list = list.filter(x => x.ev.late);
+    const base = scopedList();
+    let list = base;
+    if (S.view.mod !== 'past') {
+      if (S.view.filter === 'soon') list = list.filter(x => x.ev.status === 'warn' || x.ev.status === 'danger');
+      if (S.view.filter === 'loop') list = list.filter(x => x.ev.loop);
+    }
     if (q) list = list.filter(({ it }) => {
       const v = vehicleById(it.vehicleId);
-      return [it.title, CATS[it.cat]?.name, it.detail, it.notes, it.dot, it.place, v?.name, v?.plate].join(' ').toLocaleLowerCase('tr').includes(q);
+      return [it.title, typeOf(it).name, catById(catOf(it))?.name, it.detail, it.notes, it.dot, it.place, v?.name, v?.plate].join(' ').toLocaleLowerCase('tr').includes(q);
     });
-    const catOrder = Object.keys(CATS);
-    list.sort((a, b) => S.view.sort === 'cat'
-      ? (catOrder.indexOf(a.it.cat) - catOrder.indexOf(b.it.cat)) || (sortKey(a.ev) - sortKey(b.ev))
-      : sortKey(a.ev) - sortKey(b.ev));
+    const order = allCats().map(c => c.id);
+    if (S.view.mod === 'past') list.sort((a, b) => b.ev.days - a.ev.days);
+    else list.sort((a, b) => (S.view.mod === 'active' && S.view.sort === 'cat' ? order.indexOf(catOf(a.it)) - order.indexOf(catOf(b.it)) : 0) || sortKey(a.ev) - sortKey(b.ev));
     if (!list.length) {
-      const none = !scopedList().length;
-      wrap.innerHTML = `<div class="empty" style="padding:44px 20px"><h2 style="font-size:18px">${none ? 'Henüz kayıt yok' : 'Bu filtrede kayıt yok'}</h2>
-        <p>${none ? 'Sigorta, muayene, MTV, bakım veya lastik gibi bir kayıt ekleyerek başla.' : 'Filtreyi veya aramayı değiştirmeyi dene.'}</p>
-        ${none ? `<button class="btn primary" data-act="new-item">${icon('i-plus')}Yeni kayıt</button>` : ''}</div>`;
+      const none = !base.length;
+      const msg = S.view.mod === 'past'
+        ? (none ? ['Geçmiş boş', 'Tarihi geçen tek seferlik hatırlatıcılar burada birikir.'] : ['Aramaya uyan kayıt yok', 'Aramayı değiştirmeyi dene.'])
+        : none ? (S.view.mod === 'cats' ? ['Bu kategoride aktif hatırlatıcı yok', 'Yeni bir hatırlatıcı ekleyip bu kategoriyi seçebilirsin.'] : ['Aktif hatırlatıcı yok', 'Yeni bir hatırlatıcı ekleyerek başla.'])
+          : ['Bu filtrede kayıt yok', 'Filtreyi veya aramayı değiştirmeyi dene.'];
+      wrap.innerHTML = `<div class="empty" style="padding:44px 20px"><h2 style="font-size:18px">${msg[0]}</h2><p>${msg[1]}</p>
+        ${none && S.view.mod !== 'past' ? `<button class="btn primary" data-act="new" ${S.view.mod === 'cats' ? `data-cat="${esc(S.view.cat)}"` : ''}>${icon('i-plus')}Yeni hatırlatıcı</button>` : ''}</div>`;
       return;
     }
-    const showPlate = S.view.mod !== 'arac' || S.view.vehicle === 'all';
-    // Kartların giriş animasyonu yalnızca görünüm değiştiğinde (sekme, araç, filtre) oynar; arka plan güncellemelerinde ekran kıpırdamaz
-    const viewKey = [S.view.mod, S.view.vehicle, S.view.filter, S.view.sort].join('|');
+    // Kartların giriş animasyonu yalnızca görünüm değiştiğinde (sekme, kategori, filtre) oynar; arka plan güncellemelerinde ekran kıpırdamaz
+    const viewKey = [S.view.mod, S.view.cat, S.view.vehicle, S.view.filter, S.view.sort].join('|');
     const anim = viewKey !== S.lastGridKey; S.lastGridKey = viewKey;
-    wrap.innerHTML = `<div class="grid${anim ? '' : ' no-anim'}">${list.map((x, i) => x.ev.gen ? genCardHTML(x, i) : cardHTML(x, showPlate, i)).join('')}</div>`;
+    wrap.innerHTML = `<div class="grid${anim ? '' : ' no-anim'}">${list.map((x, i) => cardHTML(x, i)).join('')}</div>`;
   }
 
   const RING_C = 238.76;
   const ringHTML = (ev, n, unit) => `<div class="ring"><svg viewBox="0 0 92 92"><circle class="track" cx="46" cy="46" r="38"/><circle class="bar" cx="46" cy="46" r="38" stroke-dasharray="${RING_C}" stroke-dashoffset="${(RING_C * (1 - ev.pct)).toFixed(2)}"/></svg>
           <div class="ring-center"><div><div class="ring-num">${n}</div><div class="ring-unit">${unit}</div></div></div></div>`;
-  function genCardHTML({ it, ev }, idx) {
-    const c = CATS[it.cat];
+  const ledHTML = (it, ev) => `<button class="loop-led ${ev.loop ? 'on' : ''}" data-act="loop" data-id="${it.id}" title="${ev.loop ? 'Döngü açık: tarih geçince sayaç kendiliğinden baştan başlar. Kapatmak için tıkla.' : 'Döngü kapalı: tek seferlik. Açmak için tıkla.'}" aria-pressed="${ev.loop}">Döngü</button>`;
+  function cardHTML({ it, ev }, idx) {
+    const ty = typeOf(it), cat = catById(catOf(it)), v = vehicleById(it.vehicleId);
     let n, unit;
-    if (ev.days == null) { n = '—'; unit = 'tarih yok'; }
+    if (ev.kmOver) { n = '!'; unit = 'km doldu'; }
+    else if (ev.days == null) { n = '—'; unit = 'tarih yok'; }
     else if (ev.past) { n = fmtNum(-ev.days); unit = 'gün önce'; }
-    else if (ev.days === 0) { n = c.emoji; unit = 'bugün'; }
+    else if (ev.days === 0) { n = ty.emoji || '0'; unit = 'bugün'; }
     else if (ev.days === 1) { n = '1'; unit = 'yarın'; }
     else { n = fmtNum(ev.days); unit = 'gün kaldı'; }
-    const rows = [['Tarih', ev.due ? fmtShort(ev.due) + (it.time ? ' · ' + esc(it.time) : '') : '—'], ['Tekrar', esc(it.rule ? 'Her yıl' : repeatText(it.repeatMonths))]];
-    if (nthText(it, ev)) rows.push([c.nth === 'yaş' ? 'Yaş' : 'Yıl', esc(nthText(it, ev))]);
+    const rows = [['Tarih', ev.due ? fmtShort(ev.due) + (it.time ? ' · ' + esc(it.time) : '') + (ev.byKm ? ' <span class="muted" title="Kilometreye göre tahmin">(km)</span>' : '') : '—'], ['Tekrar', esc(loopText(it))]];
+    const nt = nthText(it, ev); if (nt) rows.push([ty.nth === 'yaş' ? 'Yaş' : 'Yıl', esc(nt)]);
     if (it.place) rows.push(['Yer', esc(it.place)]);
-    return `<article class="card gen st-${ev.status}" style="animation-delay:${Math.min(idx, 12) * 30}ms">
+    if (+it.cost > 0) rows.push(['Tutar', fmtMoney(it.cost)]);
+    if (it.dot) rows.push(['DOT', esc(it.dot)]);
+    let kmHTML = '';
+    if (ev.km) kmHTML = `<div><div class="info-row" style="margin-bottom:5px"><span class="k">${fmtNum(Math.max(0, ev.km.used))} / ${fmtNum(it.periodKm)} km</span><span class="v">${ev.km.rem > 0 ? fmtNum(ev.km.rem) + ' km kaldı' : fmtNum(-ev.km.rem) + ' km aşıldı'}</span></div><div class="km-bar"><i style="width:${(ev.km.pct * 100).toFixed(1)}%"></i></div></div>`;
+    const sub = it.title && it.title !== ty.name && (ty.short || ty.name) !== cat.name ? (ty.short || ty.name) : '';
+    const note = it.detail || it.notes;
+    const main = ev.past
+      ? (ty.car ? `<button class="btn sm" data-act="renew" data-id="${it.id}" title="Yeni döneme geçir">${icon('i-refresh')}Yenile</button>` : `<button class="btn sm" data-act="edit" data-id="${it.id}" title="Yeni bir tarih ver">${icon('i-cal')}Yeniden planla</button>`)
+      : `${ty.car ? `<button class="btn sm ghost" data-act="renew" data-id="${it.id}" title="Yeni döneme geçir (tutarı ve dönemi kaydet)">${icon('i-refresh')}Yenile</button>` : ''}<button class="btn sm ghost icon" data-act="cal" data-id="${it.id}" title="Google Takvim'e ekle" ${ev.due ? '' : 'disabled'}>${icon('i-cal')}</button>
+         <button class="btn sm ghost icon" data-act="edit" data-id="${it.id}" title="Düzenle">${icon('i-edit')}</button>`;
+    return `<article class="card st-${ev.status}" style="animation-delay:${Math.min(idx, 12) * 30}ms">
       <div class="card-head">
-        <div class="cat-icon" style="--cc:${c.color}">${icon(c.icon)}</div>
+        <div class="cat-icon" style="--cc:${ty.color}">${icon(ty.icon)}</div>
         <div style="min-width:0;flex:1">
-          <div class="card-title">${esc(it.title || c.name)}</div>
-          <div class="card-meta"><span class="mini-tag" style="--cc:${c.color}">${esc(c.short)}</span>${it.notes ? `<span class="note">${esc(it.notes)}</span>` : ''}</div>
+          <div class="card-title">${esc(it.title || ty.name)}</div>
+          <div class="card-meta">${v ? `<span class="mini-plate">${esc(vLabel(v))}</span>` : ''}<span class="mini-tag" style="--cc:${esc(cat.color)}">${esc(cat.name)}</span>${sub ? `<span>${esc(sub)}</span>` : ''}${note ? `<span class="note">${esc(note)}</span>` : ''}</div>
         </div>
         <span class="status-pill">${statusText(ev)}</span>
       </div>
       <div class="card-body">${ringHTML(ev, n, unit)}
-        <div class="card-info">${rows.map(([k, val]) => `<div class="info-row"><span class="k">${k}</span><span class="v">${val}</span></div>`).join('')}</div>
-      </div>
-      <div class="card-actions">
-        <button class="btn sm" data-act="cal" data-id="${it.id}" title="Google Takvim'e ekle" ${ev.due ? '' : 'disabled'}>${icon('i-cal')}Takvime ekle</button>
-        <span class="grow"></span>
-        <button class="btn sm ghost icon" data-act="edit" data-id="${it.id}" title="Düzenle">${icon('i-edit')}</button>
-        <button class="btn sm ghost icon" data-act="menu" data-id="${it.id}" title="Diğer">${icon('i-dots')}</button>
-      </div>
-    </article>`;
-  }
-
-  function cardHTML({ it, ev }, showPlate, idx) {
-    const c = CATS[it.cat] || CATS.diger; const v = vehicleById(it.vehicleId);
-    const C = RING_C, off = C * (1 - ev.pct);
-    let n, unit;
-    if (ev.kmOver) { n = '!'; unit = 'km doldu'; }
-    else if (ev.days == null) { n = '—'; unit = 'tarih yok'; }
-    else if (ev.days < 0) { n = fmtNum(-ev.days); unit = 'gün geçti'; }
-    else if (ev.days === 0) { n = '0'; unit = 'bugün'; }
-    else { n = fmtNum(ev.days); unit = 'gün kaldı'; }
-    const rows = [];
-    rows.push(['Son tarih', ev.due ? fmtShort(ev.due) + (ev.byKm ? ' <span class="muted" title="Kilometreye göre tahmin">(km)</span>' : '') : '—']);
-    rows.push(['Periyot', esc(periodText(it))]);
-    if (+it.cost > 0) rows.push(['Tutar', fmtMoney(it.cost)]);
-    if (it.dot) rows.push(['DOT', esc(it.dot)]);
-    let kmHTML = '';
-    if (ev.km) {
-      kmHTML = `<div><div class="info-row" style="margin-bottom:5px"><span class="k">${fmtNum(Math.max(0, ev.km.used))} / ${fmtNum(it.periodKm)} km</span><span class="v">${ev.km.rem > 0 ? fmtNum(ev.km.rem) + ' km kaldı' : fmtNum(-ev.km.rem) + ' km aşıldı'}</span></div><div class="km-bar"><i style="width:${(ev.km.pct * 100).toFixed(1)}%"></i></div></div>`;
-    }
-    return `<article class="card st-${ev.status}" style="animation-delay:${Math.min(idx, 12) * 30}ms">
-      <div class="card-head">
-        <div class="cat-icon" style="--cc:${c.color}">${icon(c.icon)}</div>
-        <div style="min-width:0;flex:1">
-          <div class="card-title">${esc(it.title || c.name)}</div>
-          <div class="card-meta">${showPlate ? `<span class="mini-plate">${esc(vLabel(v))}</span>` : ''}<span>${esc(it.title && it.title !== c.name ? c.name + (it.detail ? ' · ' + it.detail : '') : (it.detail || ''))}</span></div>
-        </div>
-        <span class="status-pill">${statusText(ev)}</span>
-      </div>
-      <div class="card-body">
-        <div class="ring"><svg viewBox="0 0 92 92"><circle class="track" cx="46" cy="46" r="38"/><circle class="bar" cx="46" cy="46" r="38" stroke-dasharray="${C}" stroke-dashoffset="${off.toFixed(2)}"/></svg>
-          <div class="ring-center"><div><div class="ring-num">${n}</div><div class="ring-unit">${unit}</div></div></div></div>
         <div class="card-info">${rows.map(([k, val]) => `<div class="info-row"><span class="k">${k}</span><span class="v">${val}</span></div>`).join('')}${kmHTML}</div>
       </div>
       <div class="card-actions">
-        <button class="btn sm" data-act="renew" data-id="${it.id}" title="Yeni döneme geçir">${icon('i-refresh')}Yenile</button>
-        <button class="btn sm ghost" data-act="cal" data-id="${it.id}" title="Google Takvim'e ekle" ${ev.due ? '' : 'disabled'}>${icon('i-cal')}Takvim</button>
+        ${ledHTML(it, ev)}
         <span class="grow"></span>
-        <button class="btn sm ghost icon" data-act="edit" data-id="${it.id}" title="Düzenle">${icon('i-edit')}</button>
+        ${main}
         <button class="btn sm ghost icon" data-act="menu" data-id="${it.id}" title="Diğer">${icon('i-dots')}</button>
       </div>
     </article>`;
@@ -597,28 +638,29 @@
   }
   function closeModal() { $('#modal-root').innerHTML = ''; }
 
+  /** Üstte açılan küçük pencere (ana pencerenin üzerinde de açılabilir). Escape / dışarı tıklama [data-r="0"] sayılır. */
+  function subModal(title, body, foot, width = 430) {
+    const ov = document.createElement('div');
+    ov.className = 'overlay confirm'; ov.style.zIndex = 70;
+    ov.innerHTML = `<div class="modal" style="width:min(${width}px,100%)"><div class="modal-head"><h3>${esc(title)}</h3></div>
+      <div class="modal-body">${body}</div><div class="modal-foot">${foot}</div></div>`;
+    document.body.appendChild(ov);
+    return ov;
+  }
   function confirmBox(msg, { ok = 'Tamam', danger = false, title = 'Emin misin?' } = {}) {
     return new Promise(res => {
-      const ov = document.createElement('div');
-      ov.className = 'overlay confirm'; ov.style.zIndex = 70;
-      ov.innerHTML = `<div class="modal" style="width:min(430px,100%)"><div class="modal-head"><h3>${esc(title)}</h3></div>
-        <div class="modal-body"><p style="margin:0;color:var(--muted);line-height:1.55">${msg}</p></div>
-        <div class="modal-foot"><button class="btn" data-r="0">Vazgeç</button><button class="btn ${danger ? 'danger solid' : 'primary'}" data-r="1">${esc(ok)}</button></div></div>`;
-      document.body.appendChild(ov);
+      const ov = subModal(title, `<p style="margin:0;color:var(--muted);line-height:1.55">${msg}</p>`,
+        `<button class="btn" data-r="0">Vazgeç</button><button class="btn ${danger ? 'danger solid' : 'primary'}" data-r="1">${esc(ok)}</button>`);
       ov.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b || e.target === ov) { ov.remove(); res(b ? b.dataset.r === '1' : false); } });
       $('[data-r="1"]', ov).focus();
     });
   }
-
   /** Çok seçenekli onay kutusu. buttons: [{ v, label, primary }] → seçilen v (dışarı tıklanırsa 'cancel'). */
   function chooseBox(msg, buttons, { title = 'Seçim yap' } = {}) {
     return new Promise(res => {
-      const ov = document.createElement('div');
-      ov.className = 'overlay confirm'; ov.style.zIndex = 70;
-      ov.innerHTML = `<div class="modal" style="width:min(480px,100%)"><div class="modal-head"><h3>${esc(title)}</h3></div>
-        <div class="modal-body"><p style="margin:0;color:var(--muted);line-height:1.55">${msg}</p></div>
-        <div class="modal-foot" style="flex-wrap:wrap">${buttons.map((b, i) => `<button class="btn ${b.primary ? 'primary' : ''}" data-r="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
-      document.body.appendChild(ov);
+      const ov = subModal(title, `<p style="margin:0;color:var(--muted);line-height:1.55">${msg}</p>`,
+        buttons.map((b, i) => `<button class="btn ${b.primary ? 'primary' : ''}" data-r="${i}">${esc(b.label)}</button>`).join(''), 480);
+      $('.modal-foot', ov).style.flexWrap = 'wrap';
       ov.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b || e.target === ov) { ov.remove(); res(b ? buttons[+b.dataset.r].v : 'cancel'); } });
       ($('.btn.primary', ov) || $('[data-r]', ov)).focus();
     });
@@ -650,47 +692,123 @@
     setTimeout(() => document.addEventListener('mousedown', menuOutside), 0);
   }
 
-  /* ================= Kayıt formu ================= */
-  function openItemForm(item, presetCat) {
+  /* ================= Döngü (otomatik tekrar) ================= */
+  /** Döngüyü açar / kapatır. Kapatırken tarih sıradaki tekrara sabitlenir (doğum yılı gibi ilk tarih saklanır); açınca geri gelir. */
+  function setLoop(it, on) {
+    const ty = typeOf(it);
+    if (on) {
+      if (!it.rep || !(+it.rep.n > 0)) it.rep = { ...(ty.rep || Y(1)) };
+      if (it.anchor) { it.date = it.anchor; delete it.anchor; }
+      it.auto = true;
+    } else {
+      const ev = evalItem(it);
+      if (isLoop(it) && ev.due && !ev.byKm && toISO(ev.due) !== it.date) {
+        if (!it.rule && !it.anchor) it.anchor = it.date;
+        it.date = toISO(ev.due);
+      }
+      it.auto = false;
+    }
+  }
+  function toggleLoop(id) {
+    const it = itemById(id); if (!it) return;
+    const before = clone(it);
+    const on = !isLoop(it);
+    setLoop(it, on);
+    save(); render();
+    const restore = () => { const i = S.data.items.findIndex(x => x.id === id); if (i >= 0) { S.data.items[i] = before; save(); render(); } };
+    const ev = evalItem(it);
+    toast(on ? `Döngü açık: ${loopText(it).toLocaleLowerCase('tr')} — tarih geçince sayaç baştan başlar` : ev.past ? 'Döngü kapandı; tarihi geçtiği için Geçmiş’e taşındı' : 'Döngü kapandı: tek seferlik, tarih geçince Geçmiş’e taşınır', { action: 'Geri al', onAction: restore });
+  }
+
+  /* ================= Hatırlatıcı formu (tüm türler için tek pencere) ================= */
+  function openForm(item, opts = {}) {
     const isNew = !item;
-    const vs = S.data.vehicles;
-    if (!vs.length) { openVehicleForm(); return; }
-    const defV = S.view.vehicle !== 'all' ? S.view.vehicle : vs[0].id;
-    const cat0 = presetCat || 'trafik';
-    const it = item ? { ...item } : {
-      id: uid(), vehicleId: defV, cat: cat0, title: '', start: toISO(today()), due: computeDue(cat0, toISO(today()), CATS[cat0].months),
-      periodMonths: CATS[cat0].months, periodKm: '', startKm: '', leadDays: '', cost: '', detail: '', dot: '', notes: '', history: [], createdAt: new Date().toISOString(),
-    };
-    const periods = PERIODS.includes(+it.periodMonths) ? PERIODS : [...PERIODS, +it.periodMonths].sort((a, b) => a - b);
+    const ctx = opts.category || (S.view.mod === 'cats' ? S.view.cat : '');
+    const type0 = opts.type || (GROUPS[ctx] ? firstTypeOf(ctx) : 'g_diger');
+    const it = item ? clone(item) : newItem(type0);
+    if (!TYPES[it.cat]) it.cat = 'g_diger';
+    if (!it.rep || !UNIT[it.rep.u]) it.rep = { ...(TYPES[it.cat].rep || Y(1)) };
+    let category = catOf(it);
+    if (isNew && ctx && catById(ctx) && !GROUPS[ctx]) category = ctx;
+    let catTouched = category !== TYPES[it.cat].group;
+    let group = TYPES[it.cat].group;
+    const v0 = vehicleById(it.vehicleId);
     const body = `
-      <div class="field full" style="margin-bottom:14px"><span class="lbl" style="font-size:12px;font-weight:600;color:var(--muted)">Kategori</span>
-        <div class="cat-grid" id="f-cats">${CAR_CATS.map(([k, c]) => `<button type="button" class="cat-opt ${k === it.cat ? 'active' : ''}" data-cat="${k}" style="--cc:${c.color}">${icon(c.icon)}<span>${esc(c.name)}</span></button>`).join('')}</div>
+      <div class="type-pick">
+        <div class="lbl-sm">Ne hatırlatılsın?</div>
+        <div class="type-groups" id="f-groups">${Object.entries(GROUPS).map(([g, c]) => `<button type="button" class="chip sm" data-g="${g}" style="--c:${c.color}">${icon(c.icon)}${esc(c.name)}</button>`).join('')}</div>
+        <div class="cat-grid" id="f-types"></div>
       </div>
-      <div class="hint muted" id="f-hint" style="font-size:12.5px;margin:-4px 0 14px;line-height:1.5"></div>
+      <div class="presets hidden" id="f-presets">${PRESETS.map((p, i) => `<button type="button" class="chip sm" data-p="${i}">${esc(p.t)}</button>`).join('')}</div>
+      <div class="hint muted form-hint" id="f-hint"></div>
       <form class="form" id="f-form" autocomplete="off">
-        <div class="field"><label>Araç</label><select id="f-vehicle">${vs.map(v => `<option value="${v.id}" ${v.id === it.vehicleId ? 'selected' : ''}>${esc(v.name)}${v.plate ? ' — ' + esc(v.plate) : ''}</option>`).join('')}</select></div>
-        <div class="field"><label>Başlık</label><input type="text" id="f-title" value="${esc(it.title)}" placeholder="${esc(CATS[it.cat].name)}"></div>
-        <div class="field"><label id="l-start">Başlangıç tarihi</label><input type="date" id="f-start" value="${esc(it.start)}"></div>
-        <div class="field" id="w-period"><label>Tekrar periyodu</label><select id="f-period">${periods.map(m => `<option value="${m}" ${m === +it.periodMonths ? 'selected' : ''}>${periodLabel(m)}</option>`).join('')}</select></div>
-        <div class="field"><label id="l-due">Son tarih</label><input type="date" id="f-due" value="${esc(it.due)}"><span class="hint" id="h-due">Başlangıç ve periyoda göre otomatik hesaplanır; istersen değiştir.</span></div>
-        <div class="field"><label>Kaç gün önce uyarılsın?</label><div class="input-suffix"><input type="number" min="0" id="f-lead" value="${esc(it.leadDays)}" placeholder="${CATS[it.cat].lead}"><span>gün</span></div></div>
+        <div class="field"><label id="l-title">Başlık</label><input type="text" id="f-title" value="${esc(it.title)}" enterkeyhint="next"></div>
+        <div class="field"><label>Kategori</label><select id="f-cat"></select></div>
+        <div class="field car-only"><label>Araç</label><select id="f-vehicle"></select></div>
+        <div class="field car-only"><label id="l-start">Başlangıç tarihi</label><input type="date" id="f-start" value="${esc(it.start)}"></div>
+        <div class="field"><label id="l-date">Tarih</label><input type="date" id="f-date" value="${esc(it.date)}"><span class="hint" id="h-date"></span></div>
+        <div class="field time-only"><label>Saat <span class="muted">(isteğe bağlı)</span></label><input type="time" id="f-time" value="${esc(it.time)}"></div>
+        <div class="field full repeat-box">
+          <div class="rep-head">
+            <label class="switch" title="Otomatik tekrar"><input type="checkbox" id="f-auto" ${isLoop(it) ? 'checked' : ''}><i></i></label>
+            <div class="grow"><b>Otomatik tekrar</b><div class="hint" id="h-auto"></div></div>
+          </div>
+          <div class="rep-body" id="rep-body">
+            <div class="rep-chips" id="rep-chips">${REP_PRESETS.map(([n, u]) => `<button type="button" class="chip sm" data-rp="${n}${u}">${repText({ n, u })}</button>`).join('')}</div>
+            <div class="rep-custom"><span class="muted">Özel aralık:</span><input type="number" min="1" max="999" inputmode="numeric" id="f-rn" value="${esc(it.rep.n)}">
+              <select id="f-ru">${Object.entries(UNIT).map(([u, x]) => `<option value="${u}" ${u === it.rep.u ? 'selected' : ''}>${x[1]} bir</option>`).join('')}</select></div>
+          </div>
+        </div>
+        <div class="field"><label>Kaç gün önce uyarılsın?</label><div class="input-suffix"><input type="number" min="0" inputmode="numeric" id="f-lead" value="${esc(it.leadDays)}"><span>gün</span></div></div>
+        <div class="field cost-only"><label>Tutar</label><div class="input-suffix"><input type="number" min="0" step="any" id="f-cost" value="${esc(it.cost)}" placeholder="0"><span>₺</span></div></div>
         <div class="field km-only"><label>Bakım aralığı</label><div class="input-suffix"><input type="number" min="0" step="500" id="f-pkm" value="${esc(it.periodKm)}" placeholder="15000"><span>km</span></div></div>
-        <div class="field km-only"><label>Yapıldığı kilometre</label><div class="input-suffix"><input type="number" min="0" id="f-skm" value="${esc(it.startKm)}"><span>km</span></div></div>
+        <div class="field km-only"><label>Yapıldığı kilometre</label><div class="input-suffix"><input type="number" min="0" id="f-skm" value="${esc(it.startKm)}" placeholder="${esc(v0?.km ?? '')}"><span>km</span></div></div>
         <div class="field tire-only"><label>DOT (hafta + yıl)</label><input type="text" id="f-dot" maxlength="4" value="${esc(it.dot)}" placeholder="ör. 2423"><span class="hint" id="h-dot"></span></div>
         <div class="field tire-only"><label>&nbsp;</label><button type="button" class="btn" id="f-dotcalc">DOT + 6 yıl → son tarih</button></div>
-        <div class="field"><label>Tutar</label><div class="input-suffix"><input type="number" min="0" step="any" id="f-cost" value="${esc(it.cost)}" placeholder="0"><span>₺</span></div></div>
-        <div class="field"><label id="l-detail">Açıklama / firma</label><input type="text" id="f-detail" value="${esc(it.detail)}"></div>
-        <div class="field full"><label>Notlar</label><textarea id="f-notes" rows="2">${esc(it.notes)}</textarea></div>
+        <div class="field car-only"><label id="l-detail">Açıklama / firma</label><input type="text" id="f-detail" value="${esc(it.detail)}"></div>
+        <div class="field full place-only"><label>Yer / adres <span class="muted">(isteğe bağlı)</span></label><input type="text" id="f-place" value="${esc(it.place)}" placeholder="ör. Kuğulu Park Düğün Salonu"></div>
+        <div class="field full"><label>Not <span class="muted">(isteğe bağlı)</span></label><textarea id="f-notes" rows="2" placeholder="ör. Hediye fikri, getirilecekler…">${esc(it.notes)}</textarea></div>
       </form>`;
     const foot = `${isNew ? '' : `<button class="btn danger left" id="f-del">${icon('i-trash')}Sil</button>`}
-      <button class="btn" data-close>Vazgeç</button>
+      <button class="btn hide-m" data-close>Vazgeç</button>
       <button class="btn" id="f-save-cal">${icon('i-cal')}Kaydet + Takvim</button>
       <button class="btn primary" id="f-save">${icon('i-check')}Kaydet</button>`;
     openModal({
-      title: isNew ? 'Yeni kayıt' : 'Kaydı düzenle', body, foot, wide: true,
+      title: isNew ? 'Yeni hatırlatıcı' : 'Hatırlatıcıyı düzenle', body, foot, wide: true,
       onMount(ov) {
         const g = id => $('#' + id, ov);
-        const recompute = () => { const d = computeDue(it.cat, g('f-start').value, g('f-period').value); if (d) g('f-due').value = d; };
+        const fillCats = () => {
+          g('f-cat').innerHTML = allCats().map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('') + '<option value="__new">＋ Yeni kategori…</option>';
+          g('f-cat').value = category;
+        };
+        const fillVehicles = sel => {
+          const vs = S.data.vehicles;
+          g('f-vehicle').innerHTML = (vs.length ? '' : '<option value="">— Önce bir araç ekle —</option>') + vs.map(v => `<option value="${v.id}">${esc(v.name)}${v.plate ? ' — ' + esc(v.plate) : ''}</option>`).join('') + '<option value="__new">＋ Yeni araç…</option>';
+          g('f-vehicle').value = vehicleById(sel) ? sel : (vs[0]?.id || '');
+        };
+        const drawTypes = () => {
+          g('f-types').innerHTML = typesOf(group).map(([k, t]) => `<button type="button" class="cat-opt ${k === it.cat ? 'active' : ''}" data-type="${k}" style="--cc:${t.color}">${icon(t.icon)}<span>${esc(t.name)}</span></button>`).join('');
+          $$('#f-groups [data-g]', ov).forEach(b => b.classList.toggle('active', b.dataset.g === group));
+        };
+        const readRep = () => ({ n: clamp(Math.round(+g('f-rn').value || 1), 1, 999), u: UNIT[g('f-ru').value] ? g('f-ru').value : 'y' });
+        const kmShown = () => !$('.km-only', ov).classList.contains('hidden');
+        const probe = () => ({
+          ...it, date: g('f-date').value, auto: g('f-auto').checked, rep: TYPES[it.cat].mtv ? M(6) : readRep(),
+          vehicleId: TYPES[it.cat].car ? g('f-vehicle').value : '', start: g('f-start').value,
+          periodKm: kmShown() ? num(g('f-pkm').value) ?? '' : '', startKm: kmShown() ? num(g('f-skm').value) ?? '' : '',
+        });
+        const hints = () => {
+          const ty = TYPES[it.cat], p = probe(), on = g('f-auto').checked;
+          $$('#rep-chips [data-rp]', ov).forEach(b => b.classList.toggle('active', !it.rule && b.dataset.rp === p.rep.n + p.rep.u));
+          g('rep-body').classList.toggle('hidden', !on || !!ty.mtv);
+          g('h-auto').textContent = !on ? 'Kapalı — tek seferlik. Tarih geçince hatırlatıcı Geçmiş’e taşınır.'
+            : ty.mtv ? 'Açık — Ocak ve Temmuz taksitleri sırayla kendiliğinden gelir.'
+              : `Açık — ${it.rule ? 'her yıl, ' + ruleText(it.rule) : repText(p.rep).toLocaleLowerCase('tr')}. Tarih geçince sayaç kendiliğinden baştan başlar.`;
+          const ev = evalItem(p), nt = nthText(p, ev);
+          g('h-date').textContent = !ev.due ? '' : ev.past ? 'Bu tarih geçmiş; kaydedersen Geçmiş’te görünür.'
+            : [isLoop(p) && toISO(ev.due) !== p.date ? 'Sıradaki: ' + fmtDate(ev.due) : '', dayText(ev), nt].filter(Boolean).join(' · ');
+        };
+        const recompute = () => { if (!TYPES[it.cat].car) return; const d = computeNext(it.cat, g('f-start').value, readRep()); if (d) g('f-date').value = d; };
         const dotHint = () => {
           const s = g('f-dot').value.trim();
           if (/^\d{4}$/.test(s)) {
@@ -699,197 +817,245 @@
             g('h-dot').textContent = `${y} yılı, ${w}. hafta üretimi · yaklaşık ${age.toFixed(1).replace('.', ',')} yaşında`;
           } else g('h-dot').textContent = '';
         };
-        const applyCat = (initial) => {
-          const c = CATS[it.cat];
-          $$('.cat-opt', ov).forEach(b => b.classList.toggle('active', b.dataset.cat === it.cat));
-          g('f-hint').textContent = c.hint || '';
-          g('f-hint').style.display = c.hint ? '' : 'none';
-          g('f-title').placeholder = c.name;
-          g('f-lead').placeholder = c.lead;
-          const showKm = c.usesKm || +g('f-pkm').value > 0;
-          $$('.km-only', ov).forEach(e => e.classList.toggle('hidden', !showKm));
-          $$('.tire-only', ov).forEach(e => e.classList.toggle('hidden', !c.tire));
-          g('w-period').classList.toggle('hidden', !!c.mtv);
-          g('l-start').textContent = c.usesKm ? 'Bakımın yapıldığı tarih' : c.tire ? 'Takılma / alım tarihi' : c.mtv ? 'Dönem başlangıcı' : 'Başlangıç tarihi';
-          g('l-due').textContent = c.usesKm ? 'Sonraki bakım tarihi' : c.tire ? 'Değişim / son kullanım tarihi' : c.mtv ? 'Taksit son ödeme günü' : 'Bitiş / son tarih';
-          g('l-detail').textContent = (it.cat === 'trafik' || it.cat === 'kasko') ? 'Sigorta şirketi / poliçe no' : c.tire ? 'Marka / ebat' : c.usesKm ? 'Servis / yapılan işlemler' : 'Açıklama / firma';
+        const applyType = initial => {
+          const ty = TYPES[it.cat];
+          group = ty.group; drawTypes();
+          g('f-hint').textContent = ty.hint || ''; g('f-hint').style.display = ty.hint ? '' : 'none';
+          g('l-title').textContent = ty.who || 'Başlık'; g('f-title').placeholder = ty.ph || ty.name;
+          g('f-lead').placeholder = ty.lead;
+          const show = (sel, on) => $$(sel, ov).forEach(e => e.classList.toggle('hidden', !on));
+          show('.car-only', ty.car);
+          show('.time-only', ty.time || !!g('f-time').value);
+          show('.place-only', ty.place || !!g('f-place').value);
+          show('.cost-only', ty.car || ty.cost || +g('f-cost').value > 0);
+          show('.km-only', ty.usesKm || +g('f-pkm').value > 0);
+          show('.tire-only', ty.tire);
+          g('f-presets').classList.toggle('hidden', !ty.presets);
+          g('l-start').textContent = ty.usesKm ? 'Bakımın yapıldığı tarih' : ty.tire ? 'Takılma / alım tarihi' : ty.mtv ? 'Dönem başlangıcı' : 'Başlangıç tarihi';
+          g('l-date').textContent = ty.dateLbl || (ty.usesKm ? 'Sonraki bakım tarihi' : ty.tire ? 'Değişim / son kullanım tarihi' : ty.mtv ? 'Taksit son ödeme günü' : ty.car ? 'Bitiş / son tarih' : 'Tarih');
+          g('l-detail').textContent = (it.cat === 'trafik' || it.cat === 'kasko') ? 'Sigorta şirketi / poliçe no' : ty.tire ? 'Marka / ebat' : ty.usesKm ? 'Servis / yapılan işlemler' : 'Açıklama / firma';
+          if (!catTouched) { category = ty.group; g('f-cat').value = category; }
           if (!initial) {
-            g('f-period').value = c.months; if (!g('f-period').value) g('f-period').value = 0;
-            if (c.usesKm) {
-              if (!g('f-pkm').value) g('f-pkm').value = c.km;
+            it.rule = ''; delete it.anchor;
+            $$('#f-presets [data-p]', ov).forEach(x => x.classList.remove('active'));
+            g('f-auto').checked = !!ty.auto;
+            const r = ty.rep || Y(1); g('f-rn').value = r.n; g('f-ru').value = r.u;
+            if (ty.usesKm) {
+              if (!g('f-pkm').value) g('f-pkm').value = ty.km;
               const v = vehicleById(g('f-vehicle').value); if (!g('f-skm').value && v) g('f-skm').value = v.km || 0;
-            }
-            if (!c.usesKm && !+g('f-pkm').value) { g('f-pkm').value = ''; g('f-skm').value = ''; }
-            if (c.months || c.mtv) recompute(); else g('f-due').value = '';
+            } else if (!+g('f-pkm').value) { g('f-pkm').value = ''; g('f-skm').value = ''; }
+            if (ty.car) { if (!g('f-start').value) g('f-start').value = toISO(today()); recompute(); }
+            else if (!g('f-date').value && !ty.blankDate) g('f-date').value = toISO(today());
           }
-          dotHint();
+          dotHint(); hints();
         };
-        applyCat(true);
-        g('f-cats').addEventListener('click', e => { const b = e.target.closest('.cat-opt'); if (!b) return; it.cat = b.dataset.cat; applyCat(false); });
-        g('f-start').addEventListener('change', recompute);
-        g('f-period').addEventListener('change', recompute);
+        fillCats(); fillVehicles(it.vehicleId || defaultVehicle());
+        applyType(true);
+
+        g('f-groups').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; group = b.dataset.g; drawTypes(); });
+        g('f-types').addEventListener('click', e => { const b = e.target.closest('[data-type]'); if (!b) return; it.cat = b.dataset.type; applyType(false); g('f-title').focus(); });
+        g('f-cat').addEventListener('change', async () => {
+          if (g('f-cat').value !== '__new') { category = g('f-cat').value; catTouched = true; return; }
+          g('f-cat').value = category;
+          const c = await editCategory(null);
+          if (c) { category = c.id; catTouched = true; }
+          fillCats();
+        });
+        g('f-vehicle').addEventListener('change', async () => {
+          if (g('f-vehicle').value !== '__new') { hints(); return; }
+          const prev = it.vehicleId || defaultVehicle();
+          g('f-vehicle').value = prev;
+          const v = await quickVehicle();
+          fillVehicles(v ? v.id : prev);
+          if (v && TYPES[it.cat].usesKm && !g('f-skm').value) g('f-skm').value = v.km || 0;
+          hints();
+        });
+        g('f-start').addEventListener('change', () => { recompute(); hints(); });
+        g('f-date').addEventListener('change', () => { it.rule = ''; delete it.anchor; $$('#f-presets [data-p]', ov).forEach(x => x.classList.remove('active')); hints(); });
+        g('f-auto').addEventListener('change', () => {
+          const p = probe();
+          if (!g('f-auto').checked) {
+            const ev = evalItem({ ...p, auto: true });
+            if (ev.due && !ev.byKm && toISO(ev.due) !== p.date) { if (!it.rule && !it.anchor) it.anchor = p.date; g('f-date').value = toISO(ev.due); }
+          } else if (it.anchor) { g('f-date').value = it.anchor; delete it.anchor; }
+          hints();
+        });
+        g('rep-chips').addEventListener('click', e => {
+          const b = e.target.closest('[data-rp]'); if (!b) return;
+          g('f-rn').value = parseInt(b.dataset.rp, 10); g('f-ru').value = b.dataset.rp.slice(-1);
+          it.rule = ''; recompute(); hints();
+        });
+        g('f-rn').addEventListener('input', () => { it.rule = ''; recompute(); hints(); });
+        g('f-ru').addEventListener('change', () => { it.rule = ''; recompute(); hints(); });
+        g('f-pkm').addEventListener('input', hints);
+        g('f-skm').addEventListener('input', hints);
+        g('f-presets').addEventListener('click', e => {
+          const b = e.target.closest('[data-p]'); if (!b) return;
+          const p = PRESETS[+b.dataset.p], t = today();
+          let d;
+          if (p.rule) { it.rule = p.rule; d = occurrence({ rule: p.rule, auto: true }, t); }
+          else { it.rule = ''; const [m, dd] = p.md.split('-').map(Number); d = new Date(t.getFullYear(), m - 1, dd); if (d < t) d = new Date(t.getFullYear() + 1, m - 1, dd); }
+          delete it.anchor;
+          g('f-title').value = p.t; g('f-date').value = toISO(d); g('f-rn').value = 1; g('f-ru').value = 'y'; g('f-auto').checked = true;
+          $$('#f-presets [data-p]', ov).forEach(x => x.classList.toggle('active', x === b));
+          hints();
+        });
         g('f-dot').addEventListener('input', dotHint);
         g('f-dotcalc').addEventListener('click', () => {
           const s = g('f-dot').value.trim();
           if (!/^\d{4}$/.test(s)) { toast('Önce 4 haneli DOT kodunu gir (ör. 2423)', { warn: true }); return; }
           const w = +s.slice(0, 2), y = 2000 + +s.slice(2);
-          g('f-due').value = toISO(addMonths(new Date(y, 0, 1 + (w - 1) * 7), 72));
+          g('f-date').value = toISO(addMonths(new Date(y, 0, 1 + (w - 1) * 7), 72)); hints();
         });
         const collect = () => {
+          const ty = TYPES[it.cat];
           const o = {
             ...it,
-            vehicleId: g('f-vehicle').value,
             title: g('f-title').value.trim(),
-            start: g('f-start').value, due: g('f-due').value,
-            periodMonths: CATS[it.cat].mtv ? 6 : +g('f-period').value || 0,
+            category: category === ty.group ? '' : category,
+            date: g('f-date').value,
+            time: $('.time-only', ov).classList.contains('hidden') ? '' : g('f-time').value,
+            place: $('.place-only', ov).classList.contains('hidden') ? '' : g('f-place').value.trim(),
+            notes: g('f-notes').value.trim(),
             leadDays: num(g('f-lead').value) ?? '',
-            cost: num(g('f-cost').value) ?? '',
-            detail: g('f-detail').value.trim(), notes: g('f-notes').value.trim(),
-            dot: CATS[it.cat].tire ? g('f-dot').value.trim() : '',
+            auto: g('f-auto').checked,
+            rep: ty.mtv ? M(6) : readRep(),
+            rule: it.rule || '',
+            vehicleId: ty.car ? g('f-vehicle').value : '',
+            start: ty.car ? g('f-start').value : '',
+            cost: $('.cost-only', ov).classList.contains('hidden') ? '' : num(g('f-cost').value) ?? '',
+            detail: ty.car ? g('f-detail').value.trim() : '',
+            dot: ty.tire ? g('f-dot').value.trim() : '',
+            periodKm: kmShown() ? num(g('f-pkm').value) ?? '' : '',
+            startKm: kmShown() ? num(g('f-skm').value) ?? '' : '',
           };
-          const showKm = !$('.km-only', ov).classList.contains('hidden');
-          o.periodKm = showKm ? (num(g('f-pkm').value) ?? '') : '';
-          o.startKm = showKm ? (num(g('f-skm').value) ?? '') : '';
+          if (!o.anchor) delete o.anchor;
           return o;
         };
-        const doSave = (cal) => {
-          const o = collect();
-          if (!o.due && !(+o.periodKm > 0)) { toast('Bir son tarih gir (veya km aralığı tanımla)', { warn: true }); g('f-due').focus(); return; }
-          if (isNew) S.data.items.push(o); else Object.assign(itemById(o.id), o);
+        const doSave = cal => {
+          const o = collect(), ty = TYPES[o.cat];
+          if (ty.car && !vehicleById(o.vehicleId)) { toast('Bir araç seç (ya da “Yeni araç…” ile ekle)', { warn: true }); g('f-vehicle').focus(); return; }
+          if (!o.date && !(+o.periodKm > 0)) { toast('Tarihi gir', { warn: true }); g('f-date').focus(); return; }
+          if (ty.req && !o.title) { toast((ty.who || 'Başlık').replace('?', '') + ' alanını doldur', { warn: true }); g('f-title').focus(); return; }
+          const i = S.data.items.findIndex(x => x.id === o.id);
+          if (i < 0) S.data.items.push(o); else S.data.items[i] = o;
           save(); closeModal(); render();
-          toast(isNew ? 'Kayıt eklendi' : 'Kayıt güncellendi');
+          const ev = evalItem(o);
+          toast(ev.past ? 'Kaydedildi — tarihi geçtiği için Geçmiş’te' : isNew ? 'Hatırlatıcı eklendi' : 'Hatırlatıcı güncellendi');
           if (cal) openGcal(o.id);
         };
         g('f-save').addEventListener('click', () => doSave(false));
         g('f-save-cal').addEventListener('click', () => doSave(true));
         g('f-form').addEventListener('submit', e => { e.preventDefault(); doSave(false); });
         g('f-del')?.addEventListener('click', () => deleteItem(it.id));
+        if (isNew && !matchMedia('(pointer: coarse)').matches) setTimeout(() => g('f-title').focus(), 60);
       },
     });
   }
 
-  /* ================= Diğer hatırlatıcı formu ================= */
-  function openGenForm(item, presetCat) {
-    const isNew = !item;
-    const cat0 = presetCat && CATS[presetCat]?.gen ? presetCat : 'g_dogum';
-    const it = item ? { ...item } : {
-      id: uid(), cat: cat0, title: '', date: CATS[cat0].blankDate ? '' : toISO(today()), time: '', place: '', rule: '',
-      repeatMonths: CATS[cat0].rep, leadDays: '', notes: '', createdAt: new Date().toISOString(),
-    };
-    const reps = REPEATS.some(r => r[0] === +it.repeatMonths) ? REPEATS : [...REPEATS, [+it.repeatMonths, `${it.repeatMonths} ayda bir`]];
-    const body = `
-      <div class="field full" style="margin-bottom:14px"><span class="lbl" style="font-size:12px;font-weight:600;color:var(--muted)">Ne hatırlatılsın?</span>
-        <div class="cat-grid" id="g-cats">${GEN_CATS.map(([k, c]) => `<button type="button" class="cat-opt ${k === it.cat ? 'active' : ''}" data-cat="${k}" style="--cc:${c.color}">${icon(c.icon)}<span>${esc(c.name)}</span></button>`).join('')}</div>
-      </div>
-      <div class="presets hidden" id="g-presets">${PRESETS.map((p, i) => `<button type="button" class="chip sm" data-p="${i}">${esc(p.t)}</button>`).join('')}</div>
-      <div class="hint muted" id="g-hint" style="font-size:12.5px;margin:-4px 0 14px;line-height:1.5"></div>
-      <form class="form" id="g-form" autocomplete="off">
-        <div class="field full"><label id="gl-title">Başlık</label><input type="text" id="g-title" value="${esc(it.title)}" enterkeyhint="next"></div>
-        <div class="field"><label id="gl-date">Tarih</label><input type="date" id="g-date" value="${esc(it.date)}"><span class="hint" id="gh-date"></span></div>
-        <div class="field time-only"><label>Saat <span class="muted">(isteğe bağlı)</span></label><input type="time" id="g-time" value="${esc(it.time)}"></div>
-        <div class="field"><label>Tekrar</label><select id="g-rep">${reps.map(([m, t]) => `<option value="${m}" ${m === +it.repeatMonths ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-        <div class="field"><label>Kaç gün önce uyarılsın?</label><div class="input-suffix"><input type="number" min="0" inputmode="numeric" id="g-lead" value="${esc(it.leadDays)}"><span>gün</span></div></div>
-        <div class="field full place-only"><label>Yer / adres <span class="muted">(isteğe bağlı)</span></label><input type="text" id="g-place" value="${esc(it.place)}" placeholder="ör. Kuğulu Park Düğün Salonu"></div>
-        <div class="field full"><label>Not <span class="muted">(isteğe bağlı)</span></label><textarea id="g-notes" rows="2" placeholder="ör. Hediye fikri, kıyafet, getirilecekler…">${esc(it.notes)}</textarea></div>
-      </form>`;
-    const foot = `${isNew ? '' : `<button class="btn danger left" id="g-del">${icon('i-trash')}Sil</button>`}
-      <button class="btn hide-m" data-close>Vazgeç</button>
-      <button class="btn" id="g-save-cal">${icon('i-cal')}Kaydet + Takvime ekle</button>
-      <button class="btn primary" id="g-save">${icon('i-check')}Kaydet</button>`;
-    openModal({
-      title: isNew ? 'Yeni hatırlatıcı' : 'Hatırlatıcıyı düzenle', body, foot, wide: true,
-      onMount(ov) {
-        const g = id => $('#' + id, ov);
-        const dateHint = () => {
-          const probe = { ...it, date: g('g-date').value, repeatMonths: +g('g-rep').value, rule: it.rule };
-          const ev = evalGen(probe);
-          const nt = nthText(probe, ev);
-          g('gh-date').textContent = ev.due ? (ev.past ? 'Bu tarih geçmiş.' : `Sıradaki: ${fmtDate(ev.due)} · ${dayText(ev)}${nt ? ' · ' + nt : ''}`) : '';
-        };
-        const applyCat = initial => {
-          const c = CATS[it.cat];
-          $$('#g-cats .cat-opt', ov).forEach(b => b.classList.toggle('active', b.dataset.cat === it.cat));
-          g('g-hint').textContent = c.hint || ''; g('g-hint').style.display = c.hint ? '' : 'none';
-          g('gl-title').textContent = c.who; g('g-title').placeholder = c.ph;
-          g('g-lead').placeholder = c.lead;
-          g('gl-date').textContent = it.cat === 'g_dogum' ? 'Doğum tarihi' : it.cat === 'g_yildonumu' ? 'İlk tarih' : it.cat === 'g_odeme' ? 'Son ödeme günü' : 'Tarih';
-          $$('.time-only', ov).forEach(e => e.classList.toggle('hidden', !c.time && !g('g-time').value));
-          $$('.place-only', ov).forEach(e => e.classList.toggle('hidden', !c.place && !g('g-place').value));
-          g('g-presets').classList.toggle('hidden', !c.presets);
-          if (!initial) {
-            g('g-rep').value = c.rep;
-            if (!g('g-date').value && !c.blankDate) g('g-date').value = toISO(today());
-            it.rule = '';
-          }
-          dateHint();
-        };
-        applyCat(true);
-        g('g-cats').addEventListener('click', e => { const b = e.target.closest('.cat-opt'); if (!b) return; it.cat = b.dataset.cat; applyCat(false); g('g-title').focus(); });
-        g('g-presets').addEventListener('click', e => {
-          const b = e.target.closest('[data-p]'); if (!b) return;
-          const p = PRESETS[+b.dataset.p], t = today();
-          let d;
-          if (p.rule) { it.rule = p.rule; d = occurrence({ rule: p.rule }, t); }
-          else { it.rule = ''; const [m, dd] = p.md.split('-').map(Number); d = new Date(t.getFullYear(), m - 1, dd); if (d < t) d = new Date(t.getFullYear() + 1, m - 1, dd); }
-          g('g-title').value = p.t; g('g-date').value = toISO(d); g('g-rep').value = 12;
-          $$('#g-presets [data-p]', ov).forEach(x => x.classList.toggle('active', x === b));
-          dateHint();
-        });
-        g('g-date').addEventListener('change', () => { it.rule = ''; $$('#g-presets [data-p]', ov).forEach(x => x.classList.remove('active')); dateHint(); });
-        g('g-rep').addEventListener('change', () => { if (+g('g-rep').value !== 12) it.rule = ''; dateHint(); });
-        const doSave = cal => {
-          const o = {
-            ...it, title: g('g-title').value.trim(), date: g('g-date').value, time: g('g-time').value,
-            place: g('g-place').value.trim(), notes: g('g-notes').value.trim(),
-            repeatMonths: +g('g-rep').value || 0, leadDays: num(g('g-lead').value) ?? '',
-          };
-          if (!o.date) { toast('Tarihi gir', { warn: true }); g('g-date').focus(); return; }
-          if (!o.title) { toast(CATS[o.cat].who.replace('?', '') + ' alanını doldur', { warn: true }); g('g-title').focus(); return; }
-          if (isNew) S.data.items.push(o); else Object.assign(itemById(o.id), o);
-          save(); closeModal(); render();
-          toast(isNew ? 'Hatırlatıcı eklendi' : 'Hatırlatıcı güncellendi');
-          if (cal) openGcal(o.id);
-        };
-        g('g-save').addEventListener('click', () => doSave(false));
-        g('g-save-cal').addEventListener('click', () => doSave(true));
-        g('g-form').addEventListener('submit', e => { e.preventDefault(); doSave(false); });
-        g('g-del')?.addEventListener('click', () => deleteItem(it.id));
-        if (isNew && !matchMedia('(pointer: coarse)').matches) setTimeout(() => g('g-title').focus(), 60);
-      },
+  /* ================= Kategori düzenleyici ================= */
+  /** Yeni kategori açar ya da kullanıcı kategorisini düzenler / siler. Kaydedilen kategoriyle (silinirse null) çözülür. */
+  function editCategory(cat) {
+    return new Promise(res => {
+      const isNew = !cat;
+      const c = cat ? { ...cat } : { id: 'k_' + uid(), name: '', color: CAT_COLORS[S.data.categories.length % CAT_COLORS.length], icon: 'i-tag' };
+      const ov = subModal(isNew ? 'Yeni kategori' : 'Kategoriyi düzenle', `
+        <div class="form" style="grid-template-columns:1fr">
+          <div class="field"><label>Kategori adı</label><input type="text" id="k-name" maxlength="40" value="${esc(c.name)}" placeholder="ör. İş, Okul, Ev, Evcil hayvan"></div>
+          <div class="field"><span class="lbl">Renk</span><div class="colors" id="k-colors">${CAT_COLORS.map(x => `<button type="button" style="--c:${x}" data-c="${x}" class="${x === c.color ? 'active' : ''}"></button>`).join('')}</div></div>
+          <div class="field"><span class="lbl">Simge</span><div class="icon-pick" id="k-icons">${CAT_ICONS.map(x => `<button type="button" data-ic="${x}" class="${x === c.icon ? 'active' : ''}">${icon(x)}</button>`).join('')}</div></div>
+        </div>`,
+        `${isNew ? '' : `<button class="btn danger left" data-r="del">${icon('i-trash')}Sil</button>`}<button class="btn" data-r="0">Vazgeç</button><button class="btn primary" data-r="1">${icon('i-check')}Kaydet</button>`);
+      const paint = () => { $('#k-icons', ov).style.setProperty('--cc', c.color); };
+      paint();
+      const done = v => { ov.remove(); res(v); };
+      ov.addEventListener('click', async e => {
+        if (e.target === ov) return done(null);
+        const col = e.target.closest('[data-c]'); if (col) { c.color = col.dataset.c; $$('[data-c]', ov).forEach(x => x.classList.toggle('active', x === col)); paint(); return; }
+        const ic = e.target.closest('[data-ic]'); if (ic) { c.icon = ic.dataset.ic; $$('[data-ic]', ov).forEach(x => x.classList.toggle('active', x === ic)); return; }
+        const b = e.target.closest('[data-r]'); if (!b) return;
+        if (b.dataset.r === '0') return done(null);
+        if (b.dataset.r === 'del') {
+          const n = S.data.items.filter(i => i.category === c.id).length;
+          if (!await confirmBox(`<b>${esc(c.name)}</b> kategorisi silinecek.${n ? ` İçindeki <b>${n}</b> hatırlatıcı silinmez; türlerinin varsayılan kategorisine döner.` : ''}`, { ok: 'Kategoriyi sil', danger: true })) return;
+          S.data.categories = S.data.categories.filter(x => x.id !== c.id);
+          S.data.items.forEach(i => { if (i.category === c.id) i.category = ''; });
+          if (S.view.cat === c.id) S.view.cat = '';
+          save(); render(); toast('Kategori silindi');
+          return done(null);
+        }
+        c.name = $('#k-name', ov).value.trim();
+        if (!c.name) { toast('Kategoriye bir ad ver', { warn: true }); $('#k-name', ov).focus(); return; }
+        if (allCats().some(x => x.id !== c.id && x.name.toLocaleLowerCase('tr') === c.name.toLocaleLowerCase('tr'))) { toast('Bu adda bir kategori zaten var', { warn: true }); return; }
+        if (isNew) S.data.categories.push(c); else Object.assign(S.data.categories.find(x => x.id === c.id), c);
+        save(); render(); toast(isNew ? `${c.name} kategorisi açıldı` : 'Kategori güncellendi');
+        done(c);
+      });
+      $('#k-name', ov).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-r="1"]', ov).click(); } });
+      setTimeout(() => $('#k-name', ov).focus(), 30);
     });
   }
-  function openNewMenu(anchor) {
-    const m = S.view.mod;
-    if (m === 'arac') return openItemForm();
-    if (m === 'genel' || !anchor) return openGenForm();
-    openMenu(anchor, [
-      ...GEN_CATS.map(([k, c]) => ({ icon: c.icon, label: c.name, run: () => openGenForm(null, k) })),
-      '-',
-      { icon: 'i-car', label: S.data.vehicles.length ? 'Araç kaydı (sigorta, muayene…)' : 'Araç ekle', run: () => openItemForm() },
-    ]);
+
+  /** Form içinden hızlı araç ekleme (ad, plaka, km). */
+  function quickVehicle() {
+    return new Promise(res => {
+      const used = S.data.vehicles.map(x => x.color);
+      const ov = subModal('Yeni araç', `
+        <form class="form" id="qv-form" style="grid-template-columns:1fr 1fr" autocomplete="off">
+          <div class="field"><label>Araç adı</label><input type="text" id="qv-name" value="Araç ${S.data.vehicles.length + 1}"></div>
+          <div class="field"><label>Plaka</label><input type="text" id="qv-plate" placeholder="34 ABC 123" style="text-transform:uppercase;font-family:Consolas,monospace"></div>
+          <div class="field full"><label>Güncel kilometre</label><div class="input-suffix"><input type="number" id="qv-km" min="0"><span>km</span></div></div>
+        </form>
+        <p class="muted" style="font-size:12.5px;margin:10px 0 0">Marka, model ve diğer bilgileri sonra Kategoriler → Araç bölümünden ekleyebilirsin.</p>`,
+        `<button class="btn" data-r="0">Vazgeç</button><button class="btn primary" data-r="1">${icon('i-plus')}Ekle</button>`);
+      const done = ok => {
+        let v = null;
+        if (ok) {
+          const name = $('#qv-name', ov).value.trim();
+          if (!name) { toast('Araç adı gerekli', { warn: true }); return; }
+          const km = num($('#qv-km', ov).value);
+          v = { id: uid(), name, plate: $('#qv-plate', ov).value.trim().toLocaleUpperCase('tr').replace(/\s+/g, ' '), brand: '', model: '', year: '', km: km ?? 0, yearlyKm: '', color: VCOLORS.find(c => !used.includes(c)) || VCOLORS[0], kmLog: km != null ? [{ date: toISO(today()), km }] : [] };
+          S.data.vehicles.push(v); save();
+          toast(`${name} eklendi`);
+        }
+        ov.remove(); res(v);
+      };
+      ov.addEventListener('click', e => { if (e.target === ov) return done(false); const b = e.target.closest('[data-r]'); if (b) done(b.dataset.r === '1'); });
+      $('#qv-form', ov).addEventListener('submit', e => { e.preventDefault(); done(true); });
+      setTimeout(() => $('#qv-name', ov).select(), 30);
+    });
   }
 
   async function deleteItem(id) {
     const it = itemById(id); if (!it) return;
-    if (!await confirmBox(`<b>${esc(it.title || CATS[it.cat].name)}</b> kaydı ve geçmişi silinecek. Bu işlem geri alınamaz.`, { ok: 'Sil', danger: true })) return;
+    if (!await confirmBox(`<b>${esc(it.title || typeOf(it).name)}</b> hatırlatıcısı${(it.history || []).length ? ' ve dönem geçmişi' : ''} silinecek. Bu işlem geri alınamaz.`, { ok: 'Sil', danger: true })) return;
     S.data.items = S.data.items.filter(i => i.id !== id);
-    save(); closeModal(); render(); toast('Kayıt silindi');
+    save(); closeModal(); render(); toast('Hatırlatıcı silindi');
+  }
+  async function clearPast() {
+    const list = pastAll();
+    if (!list.length) return;
+    if (!await confirmBox(`Geçmişteki <b>${list.length}</b> hatırlatıcı kalıcı olarak silinecek. Bu işlem geri alınamaz.`, { ok: 'Hepsini sil', danger: true })) return;
+    const ids = new Set(list.map(x => x.it.id));
+    S.data.items = S.data.items.filter(i => !ids.has(i.id));
+    save(); render(); toast('Geçmiş temizlendi');
   }
 
-  /* ================= Yenileme ================= */
+  /* ================= Yenileme (araç kayıtları: dönemi ve tutarı geçmişe yazar) ================= */
   function openRenew(id) {
     const it = itemById(id); if (!it) return;
-    const c = CATS[it.cat] || CATS.diger; const v = vehicleById(it.vehicleId);
+    const ty = typeOf(it); const v = vehicleById(it.vehicleId);
     const ev = evalItem(it);
-    const usesKm = +it.periodKm > 0 || c.usesKm;
-    const startDefault = (c.usesKm || c.tire || !(+it.periodMonths || c.mtv) || !it.due) ? toISO(today()) : it.due;
+    const usesKm = +it.periodKm > 0 || ty.usesKm;
+    const curDue = ev.due && !ev.byKm ? toISO(ev.due) : it.date;
+    const startDefault = (ty.usesKm || ty.tire || !curDue) ? toISO(today()) : curDue;
     const body = `
-      <div class="vrow" style="margin-bottom:16px"><div class="cat-icon" style="--cc:${c.color}">${icon(c.icon)}</div>
-        <div class="grow"><div class="t">${esc(it.title || c.name)}</div><div class="s">${esc(vLabel(v))} · Mevcut dönem: ${fmtShort(parseISO(it.start))} → ${fmtShort(parseISO(it.due))} · ${dayText(ev)}</div></div></div>
-      <p class="muted" style="margin:0 0 14px;font-size:13px;line-height:1.5">Mevcut dönem geçmişe kaydedilir, kayıt yeni döneme geçer. ${c.mtv ? 'Bir sonraki MTV taksit tarihi otomatik hesaplanır.' : ''}</p>
+      <div class="vrow" style="margin-bottom:16px"><div class="cat-icon" style="--cc:${ty.color}">${icon(ty.icon)}</div>
+        <div class="grow"><div class="t">${esc(it.title || ty.name)}</div><div class="s">${esc(vLabel(v))} · Mevcut dönem: ${fmtShort(parseISO(it.start))} → ${fmtShort(parseISO(curDue))} · ${dayText(ev)}</div></div></div>
+      <p class="muted" style="margin:0 0 14px;font-size:13px;line-height:1.5">Mevcut dönem ve tutarı geçmişe (gider raporuna) kaydedilir, hatırlatıcı yeni döneme geçer. ${ty.mtv ? 'Bir sonraki MTV taksit tarihi otomatik hesaplanır.' : ''}</p>
       <form class="form" id="r-form">
-        <div class="field"><label>${c.usesKm ? 'Bakımın yapıldığı tarih' : 'Yeni dönem başlangıcı'}</label><input type="date" id="r-start" value="${startDefault}"></div>
-        <div class="field"><label>Yeni son tarih</label><input type="date" id="r-due" value="${computeDue(it.cat, startDefault, it.periodMonths)}"></div>
+        <div class="field"><label>${ty.usesKm ? 'Bakımın yapıldığı tarih' : 'Yeni dönem başlangıcı'}</label><input type="date" id="r-start" value="${startDefault}"></div>
+        <div class="field"><label>Yeni son tarih</label><input type="date" id="r-due" value="${computeNext(it.cat, startDefault, it.rep)}"></div>
         ${usesKm ? `<div class="field"><label>Yapıldığı kilometre</label><div class="input-suffix"><input type="number" id="r-km" min="0" value="${v?.km || ''}"><span>km</span></div></div>` : ''}
         <div class="field"><label>Ödenen tutar</label><div class="input-suffix"><input type="number" id="r-cost" min="0" step="any" value="${esc(it.cost)}"><span>₺</span></div></div>
         <div class="field ${usesKm ? '' : 'full'}"><label>${(it.cat === 'trafik' || it.cat === 'kasko') ? 'Sigorta şirketi / poliçe no' : 'Açıklama / firma'}</label><input type="text" id="r-detail" value="${esc(it.detail)}"></div>
@@ -899,14 +1065,14 @@
       foot: `<button class="btn" data-close>Vazgeç</button><button class="btn primary" id="r-save">${icon('i-refresh')}Yenile</button>`,
       onMount(ov) {
         const g = s => $('#' + s, ov);
-        g('r-start').addEventListener('change', () => { const d = computeDue(it.cat, g('r-start').value, it.periodMonths); if (d) g('r-due').value = d; });
+        g('r-start').addEventListener('change', () => { const d = computeNext(it.cat, g('r-start').value, it.rep); if (d) g('r-due').value = d; });
         g('r-save').addEventListener('click', () => {
           const start = g('r-start').value, due = g('r-due').value;
           if (!start) { toast('Başlangıç tarihi gerekli', { warn: true }); return; }
           if (!due && !(+it.periodKm > 0)) { toast('Yeni son tarihi gir', { warn: true }); return; }
           it.history = it.history || [];
-          it.history.push({ start: it.start, due: it.due, cost: it.cost, km: it.startKm, detail: it.detail, closedAt: toISO(today()) });
-          it.start = start; it.due = due;
+          it.history.push({ start: it.start, due: curDue, cost: it.cost, km: it.startKm, detail: it.detail, closedAt: toISO(today()) });
+          it.start = start; it.date = due; delete it.anchor;
           it.cost = num(g('r-cost').value) ?? '';
           it.detail = g('r-detail').value.trim();
           if (usesKm && g('r-km')) {
@@ -914,7 +1080,7 @@
             if (km != null) { it.startKm = km; if (v) addKm(v, km, start); }
           }
           save(); closeModal(); render();
-          toast('Kayıt yeni döneme geçirildi', { action: 'Takvime ekle', onAction: () => openGcal(it.id) });
+          toast('Yeni döneme geçirildi', { action: 'Takvime ekle', onAction: () => openGcal(it.id) });
         });
       },
     });
@@ -922,7 +1088,7 @@
 
   function openHistory(id) {
     const it = itemById(id); if (!it) return;
-    const c = CATS[it.cat] || CATS.diger;
+    const ty = typeOf(it);
     const row = (h, i, cur) => `<div class="tl-item ${cur ? 'current' : ''}"><span class="tl-dot"></span>
       <div><div style="font-weight:700">${fmtShort(parseISO(h.start))} → ${fmtShort(parseISO(h.due))}${cur ? ' <span class="status-pill st-ok" style="margin-left:6px">Mevcut</span>' : ''}</div>
       <div class="muted" style="font-size:12.5px;margin-top:3px">${[h.detail, num(h.km ?? h.startKm) != null ? fmtNum(h.km ?? h.startKm) + ' km' : ''].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</div></div>
@@ -930,19 +1096,20 @@
     const draw = (ov) => {
       const hist = (it.history || []).map((h, i) => ({ h, i })).reverse();
       const total = [+it.cost || 0, ...(it.history || []).map(h => +h.cost || 0)].reduce((a, b) => a + b, 0);
+      const ev = evalItem(it);
       $('.modal-body', ov).innerHTML = `<div class="report-total" style="grid-template-columns:1fr 1fr">
         <div class="stat"><div class="stat-val">${(it.history || []).length + 1}</div><div class="stat-lbl">Dönem</div></div>
         <div class="stat"><div class="stat-val">${fmtMoney(total)}</div><div class="stat-lbl">Toplam harcama</div></div></div>
-        <div class="timeline">${row(it, -1, true)}${hist.map(({ h, i }) => row(h, i, false)).join('')}</div>
-        ${!(it.history || []).length ? '<p class="muted" style="font-size:13px">Henüz geçmiş dönem yok. “Yenile” ile döneme geçtiğinde burada listelenir.</p>' : ''}`;
+        <div class="timeline">${row({ ...it, due: ev.due && !ev.byKm ? toISO(ev.due) : it.date }, -1, true)}${hist.map(({ h, i }) => row(h, i, false)).join('')}</div>
+        ${!(it.history || []).length ? '<p class="muted" style="font-size:13px">Henüz kayıtlı dönem yok. “Yenile” ile yeni döneme geçtiğinde burada listelenir.</p>' : ''}`;
     };
     openModal({
-      title: `${esc(it.title || c.name)} — geçmiş`, body: '',
+      title: `${esc(it.title || ty.name)} — dönemler`, body: '',
       onMount(ov) {
         draw(ov);
         ov.addEventListener('click', async e => {
           const b = e.target.closest('[data-hdel]'); if (!b) return;
-          if (!await confirmBox('Bu geçmiş dönem kaydı silinsin mi?', { ok: 'Sil', danger: true })) return;
+          if (!await confirmBox('Bu dönem kaydı silinsin mi?', { ok: 'Sil', danger: true })) return;
           it.history.splice(+b.dataset.hdel, 1); save(); draw(ov); render();
         });
       },
@@ -961,7 +1128,7 @@
     const isNew = !vehicle;
     const usedColors = S.data.vehicles.map(x => x.color);
     const v = vehicle ? { ...vehicle } : { id: uid(), name: `Araç ${S.data.vehicles.length + 1}`, plate: '', brand: '', model: '', year: '', km: '', yearlyKm: '', color: VCOLORS.find(c => !usedColors.includes(c)) || VCOLORS[0], kmLog: [] };
-    const q = (k, label, hint) => { const c = CATS[k]; return `<div class="quick-row" style="--cc:${c.color}"><div class="q-name">${icon(c.icon)}<span>${label}</span></div>${hint}</div>`; };
+    const q = (k, label, hint) => { const c = TYPES[k]; return `<div class="quick-row" style="--cc:${c.color}"><div class="q-name">${icon(c.icon)}<span>${label}</span></div>${hint}</div>`; };
     const quick = isNew ? `
       <div class="section-title">Hızlı kurulum <span style="text-transform:none;letter-spacing:0;font-weight:500">— bildiklerini doldur, boş bıraktıkların oluşturulmaz</span></div>
       <div class="full quick-list">
@@ -1010,7 +1177,7 @@
             if (kmChanged) addKm(orig, km, toISO(today()));
           }
           S.view.vehicle = v.id; S.data.settings.lastVehicle = v.id;
-          if (isNew) S.view.mod = 'arac';
+          if (isNew) { S.view.mod = 'cats'; S.view.cat = 'arac'; }
           save(); closeModal(); render();
           toast(isNew ? `${name} eklendi` : 'Araç güncellendi');
         };
@@ -1022,24 +1189,23 @@
 
   function quickCreate(ov, v) {
     const g = s => $('#' + s, ov);
-    const mk = (cat, extra) => S.data.items.push({ id: uid(), vehicleId: v.id, cat, title: '', start: '', due: '', periodMonths: CATS[cat].months, periodKm: '', startKm: '', leadDays: '', cost: '', detail: '', dot: '', notes: '', history: [], createdAt: new Date().toISOString(), ...extra });
+    const mk = (type, extra) => S.data.items.push({ ...newItem(type), vehicleId: v.id, ...extra });
     for (const k of ['muayene', 'trafik', 'kasko']) {
       const due = g('q-' + k).value; if (!due) continue;
-      mk(k, { due, start: toISO(addMonths(parseISO(due), -CATS[k].months)), cost: num(g('qc-' + k).value) ?? '' });
+      mk(k, { date: due, start: toISO(stepDate(parseISO(due), -1, TYPES[k].rep)), cost: num(g('qc-' + k).value) ?? '' });
     }
     const bd = g('q-bakim').value;
-    if (bd) mk('bakim', { start: bd, due: computeDue('bakim', bd, 12), periodKm: CATS.bakim.km, startKm: num(g('qk-bakim').value) ?? (v.km || 0) });
+    if (bd) mk('bakim', { start: bd, date: computeNext('bakim', bd, TYPES.bakim.rep), periodKm: TYPES.bakim.km, startKm: num(g('qk-bakim').value) ?? (v.km || 0) });
     if (g('q-mtv').checked) {
-      const due = toISO(nextMtv(addDays(today(), -1)));
-      const d = parseISO(due);
-      mk('mtv', { due, start: toISO(d.getMonth() === 0 ? new Date(d.getFullYear() - 1, 6, 31) : new Date(d.getFullYear(), 0, 31)), cost: num(g('qc-mtv').value) ?? '' });
+      const d = nextMtv(addDays(today(), -1));
+      mk('mtv', { date: toISO(d), start: toISO(d.getMonth() === 0 ? new Date(d.getFullYear() - 1, 6, 31) : new Date(d.getFullYear(), 0, 31)), cost: num(g('qc-mtv').value) ?? '' });
     }
   }
 
   async function deleteVehicle(id) {
     const v = vehicleById(id); if (!v) return;
     const n = S.data.items.filter(i => i.vehicleId === id).length;
-    if (!await confirmBox(`<b>${esc(v.name)}</b>${v.plate ? ' (' + esc(v.plate) + ')' : ''} ve ona ait <b>${n}</b> kayıt kalıcı olarak silinecek.`, { ok: 'Aracı sil', danger: true })) return;
+    if (!await confirmBox(`<b>${esc(v.name)}</b>${v.plate ? ' (' + esc(v.plate) + ')' : ''} ve ona ait <b>${n}</b> hatırlatıcı kalıcı olarak silinecek.`, { ok: 'Aracı sil', danger: true })) return;
     S.data.vehicles = S.data.vehicles.filter(x => x.id !== id);
     S.data.items = S.data.items.filter(i => i.vehicleId !== id);
     if (S.view.vehicle === id) S.view.vehicle = 'all';
@@ -1051,7 +1217,7 @@
       $('.modal-body', ov).innerHTML = S.data.vehicles.length ? `<div class="vlist">${S.data.vehicles.map(v => {
         const n = S.data.items.filter(i => i.vehicleId === v.id).length;
         return `<div class="vrow" style="--c:${v.color}"><span class="dot"></span><div class="grow"><div class="t">${esc(v.name)} ${v.plate ? `<span class="plate-tag" style="margin-left:6px;vertical-align:1px"><span>${esc(v.plate)}</span></span>` : ''}</div>
-          <div class="s">${esc([v.brand, v.model, v.year].filter(Boolean).join(' ') || 'Bilgi girilmemiş')} · ${fmtNum(v.km)} km · ${n} kayıt</div></div>
+          <div class="s">${esc([v.brand, v.model, v.year].filter(Boolean).join(' ') || 'Bilgi girilmemiş')} · ${fmtNum(v.km)} km · ${n} hatırlatıcı</div></div>
           <button class="btn sm" data-vkm="${v.id}">${icon('i-gauge')}Km</button>
           <button class="btn sm ghost icon" data-vedit="${v.id}" title="Düzenle">${icon('i-edit')}</button>
           <button class="btn sm ghost icon danger" data-vdel="${v.id}" title="Sil">${icon('i-trash')}</button></div>`;
@@ -1113,7 +1279,7 @@
     });
   }
 
-  /* ================= Giderler ================= */
+  /* ================= Araç giderleri ================= */
   function expenseEntries() {
     const out = [];
     for (const it of S.data.items) {
@@ -1134,7 +1300,7 @@
       const list = all.filter(e => (year === 'all' || e.date.startsWith(year)) && (veh === 'all' || e.it.vehicleId === veh)).sort((a, b) => b.date.localeCompare(a.date));
       const total = list.reduce((s, e) => s + e.cost, 0);
       const group = (keyFn, metaFn) => { const m = new Map(); list.forEach(e => { const k = keyFn(e); m.set(k, (m.get(k) || 0) + e.cost); }); return [...m.entries()].map(([k, value]) => ({ ...metaFn(k), value })).sort((a, b) => b.value - a.value); };
-      const byCat = group(e => e.it.cat, k => ({ label: CATS[k]?.name || k, color: CATS[k]?.color, icon: CATS[k]?.icon }));
+      const byCat = group(e => e.it.cat, k => ({ label: TYPES[k]?.name || k, color: TYPES[k]?.color, icon: TYPES[k]?.icon }));
       const byVeh = group(e => e.it.vehicleId, k => { const v = vehicleById(k); return { label: v ? `${v.name}${v.plate ? ' · ' + v.plate : ''}` : '—', color: v?.color }; });
       const byYear = group(e => e.date.slice(0, 4), k => ({ label: k, color: 'var(--accent)' })).sort((a, b) => b.label.localeCompare(a.label));
       const months = year === 'all' ? null : 12;
@@ -1144,14 +1310,14 @@
           <div class="stat"><div class="stat-val">${list.length}</div><div class="stat-lbl">Ödeme kaydı</div></div>
           <div class="stat"><div class="stat-val">${months ? fmtMoney(total / months) : (byYear.length ? fmtMoney(total / byYear.length) : '—')}</div><div class="stat-lbl">${months ? 'Aylık ortalama' : 'Yıllık ortalama'}</div></div>
         </div>
-        <div class="sub-h">Kategoriye göre</div>${bars(byCat, total)}
+        <div class="sub-h">Kaleme göre</div>${bars(byCat, total)}
         ${veh === 'all' && S.data.vehicles.length > 1 ? `<div class="sub-h">Araca göre</div>${bars(byVeh, total)}` : ''}
         ${year === 'all' && byYear.length > 1 ? `<div class="sub-h">Yıllara göre</div>${bars(byYear, Math.max(...byYear.map(x => x.value)))}` : ''}
         <div class="sub-h">Ödemeler</div>
-        ${list.length ? `<table class="table"><thead><tr><th>Tarih</th><th>Araç</th><th>Kalem</th><th class="num">Tutar</th></tr></thead><tbody>${list.map(e => { const v = vehicleById(e.it.vehicleId); return `<tr><td>${fmtShort(parseISO(e.date))}</td><td>${esc(vLabel(v))}</td><td>${esc(e.it.title || CATS[e.it.cat]?.name)}${e.detail ? `<span class="muted"> · ${esc(e.detail)}</span>` : ''}</td><td class="num"><b>${fmtMoney(e.cost)}</b></td></tr>`; }).join('')}</tbody></table>` : '<p class="muted">Bu filtrede ödeme yok. Kayıtlara tutar girdikçe burada görünür.</p>'}`;
+        ${list.length ? `<table class="table"><thead><tr><th>Tarih</th><th>Araç</th><th>Kalem</th><th class="num">Tutar</th></tr></thead><tbody>${list.map(e => { const v = vehicleById(e.it.vehicleId); return `<tr><td>${fmtShort(parseISO(e.date))}</td><td>${esc(vLabel(v))}</td><td>${esc(e.it.title || TYPES[e.it.cat]?.name)}${e.detail ? `<span class="muted"> · ${esc(e.detail)}</span>` : ''}</td><td class="num"><b>${fmtMoney(e.cost)}</b></td></tr>`; }).join('')}</tbody></table>` : '<p class="muted">Bu filtrede ödeme yok. Araç hatırlatıcılarına tutar girdikçe ya da “Yenile” ile dönem kapattıkça burada görünür.</p>'}`;
     };
     openModal({
-      title: 'Gider raporu', wide: true,
+      title: 'Araç giderleri', wide: true,
       body: `<div class="report-head">
           <select id="ex-year" style="width:auto"><option value="all">Tüm yıllar</option>${years.map(y => `<option value="${y}" ${y === year ? 'selected' : ''}>${y}</option>`).join('')}</select>
           <select id="ex-veh" style="width:auto"><option value="all">Tüm araçlar</option>${S.data.vehicles.map(v => `<option value="${v.id}" ${v.id === veh ? 'selected' : ''}>${esc(v.name)}${v.plate ? ' — ' + esc(v.plate) : ''}</option>`).join('')}</select>
@@ -1165,36 +1331,32 @@
         $('#ex-csv', ov).addEventListener('click', () => {
           const list = all.filter(e => (year === 'all' || e.date.startsWith(year)) && (veh === 'all' || e.it.vehicleId === veh)).sort((a, b) => a.date.localeCompare(b.date));
           const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
-          const csv = '\ufeff' + ['Tarih;Araç;Plaka;Kategori;Başlık;Açıklama;Tutar'].concat(list.map(e => { const v = vehicleById(e.it.vehicleId); return [e.date, v?.name, v?.plate, CATS[e.it.cat]?.name, e.it.title, e.detail, String(e.cost).replace('.', ',')].map(q).join(';'); })).join('\r\n');
-          download(`takecare-giderler-${year}.csv`, csv, 'text/csv;charset=utf-8');
+          const csv = '\ufeff' + ['Tarih;Araç;Plaka;Kalem;Başlık;Açıklama;Tutar'].concat(list.map(e => { const v = vehicleById(e.it.vehicleId); return [e.date, v?.name, v?.plate, TYPES[e.it.cat]?.name, e.it.title, e.detail, String(e.cost).replace('.', ',')].map(q).join(';'); })).join('\r\n');
+          download(`memora-arac-giderleri-${year}.csv`, csv, 'text/csv;charset=utf-8');
         });
       },
     });
   }
 
   /* ================= Takvim ================= */
-  function calText(it) {
-    const c = CATS[it.cat] || CATS.diger; const v = vehicleById(it.vehicleId);
-    const summary = `🚗 ${it.title || c.name} — ${vLabel(v)}`;
+  function calInfo(it) {
+    const ty = typeOf(it), ev = evalItem(it), v = vehicleById(it.vehicleId);
+    const summary = ty.car ? `🚗 ${it.title || ty.name}${v ? ' — ' + vLabel(v) : ''}` : `${ty.emoji || '🔔'} ${it.title || ty.name}${it.cat === 'g_dogum' ? ' — doğum günü' : ''}`;
     const desc = [
-      `${c.name}`,
-      `Araç: ${v?.name || ''}${v?.plate ? ' (' + v.plate + ')' : ''}`,
+      ty.name,
+      v ? `Araç: ${v.name}${v.plate ? ' (' + v.plate + ')' : ''}` : '',
+      it.place ? `Yer: ${it.place}` : '',
       it.detail ? `Açıklama: ${it.detail}` : '',
-      +it.cost > 0 ? `Son tutar: ${fmtMoney(it.cost)}` : '',
+      +it.cost > 0 ? `Tutar: ${fmtMoney(it.cost)}` : '',
       it.notes ? `Not: ${it.notes}` : '',
-      '', 'TakeCar-e ile oluşturuldu.',
+      `Hatırlatma: ${ev.lead} gün önce`,
+      '', 'Memora ile oluşturuldu.',
     ].filter((x, i, a) => x !== '' || (i > 0 && a[i - 1] !== '')).join('\n');
-    return { summary, desc };
-  }
-  /* Diğer hatırlatıcılar için takvim bilgisi: tekrar kuralı, saat ve yer dahil */
-  function genCal(it) {
-    const c = CATS[it.cat], ev = evalGen(it);
-    const summary = `${c.emoji} ${it.title || c.name}${it.cat === 'g_dogum' ? ' — doğum günü' : ''}`;
-    const desc = [c.name, it.place ? `Yer: ${it.place}` : '', it.notes ? `Not: ${it.notes}` : '', `Hatırlatma: ${ev.lead} gün önce`, '', 'TakeCar-e ile oluşturuldu.'].filter((x, i, a) => x !== '' || (i > 0 && a[i - 1] !== '')).join('\n');
     let rrule = '';
-    if (it.rule) { const [m, n, d] = it.rule.split(':').map(Number); rrule = `RRULE:FREQ=YEARLY;BYMONTH=${m};BYDAY=${n}${['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][d]}`; }
-    else if (+it.repeatMonths === 12) rrule = 'RRULE:FREQ=YEARLY';
-    else if (+it.repeatMonths > 0) rrule = 'RRULE:FREQ=MONTHLY' + (+it.repeatMonths > 1 ? ';INTERVAL=' + it.repeatMonths : '');
+    if (isLoop(it)) {
+      if (it.rule) { const [m, n, d] = it.rule.split(':').map(Number); rrule = `RRULE:FREQ=YEARLY;BYMONTH=${m};BYDAY=${n}${['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][d]}`; }
+      else rrule = `RRULE:FREQ=${{ d: 'DAILY', w: 'WEEKLY', m: 'MONTHLY', y: 'YEARLY' }[it.rep.u]}${+it.rep.n > 1 ? ';INTERVAL=' + it.rep.n : ''}`;
+    }
     let start, end, timed = false;
     if (it.time && ev.due) {
       const [h, m] = it.time.split(':').map(Number);
@@ -1207,43 +1369,27 @@
   }
   function openGcal(id) {
     const it = itemById(id); if (!it) return;
-    const ev = evalItem(it); if (!ev.due) { toast('Bu kaydın tarihi yok', { warn: true }); return; }
-    let url = 'https://calendar.google.com/calendar/render?action=TEMPLATE';
-    if (isGen(it)) {
-      const g = genCal(it);
-      url += '&text=' + encodeURIComponent(g.summary) + '&dates=' + g.start + '/' + g.end + '&details=' + encodeURIComponent(g.desc)
-        + (g.timed ? '&ctz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul') : '')
-        + (it.place ? '&location=' + encodeURIComponent(it.place) : '')
-        + (g.rrule ? '&recur=' + encodeURIComponent(g.rrule) : '');
-    } else {
-      const { summary, desc } = calText(it);
-      url += '&text=' + encodeURIComponent(summary) + '&dates=' + ymd(ev.due) + '/' + ymd(addDays(ev.due, 1)) + '&details=' + encodeURIComponent(desc);
-    }
+    const g = calInfo(it); if (!g.ev.due) { toast('Bu hatırlatıcının tarihi yok', { warn: true }); return; }
+    const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+      + '&text=' + encodeURIComponent(g.summary) + '&dates=' + g.start + '/' + g.end + '&details=' + encodeURIComponent(g.desc)
+      + (g.timed ? '&ctz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul') : '')
+      + (it.place ? '&location=' + encodeURIComponent(it.place) : '')
+      + (g.rrule ? '&recur=' + encodeURIComponent(g.rrule) : '');
     window.open(url, '_blank', 'noopener');
   }
   function icsEsc(s) { return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
   function buildIcs(items) {
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Berkay Celik//TakeCar-e//TR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:TakeCar-e'];
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Berkay Celik//Memora//TR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Memora'];
     let n = 0;
     for (const it of items) {
-      const ev = evalItem(it); if (!ev.due || ev.past) continue; n++;
-      if (isGen(it)) {
-        const g = genCal(it);
-        L.push('BEGIN:VEVENT', `UID:${it.id}@takecare`, `DTSTAMP:${stamp}`,
-          g.timed ? `DTSTART:${g.start}` : `DTSTART;VALUE=DATE:${g.start}`, g.timed ? `DTEND:${g.end}` : `DTEND;VALUE=DATE:${g.end}`,
-          ...(g.rrule ? [g.rrule] : []), `SUMMARY:${icsEsc(g.summary)}`, `DESCRIPTION:${icsEsc(g.desc)}`,
-          ...(it.place ? [`LOCATION:${icsEsc(it.place)}`] : []), 'TRANSP:TRANSPARENT',
-          'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(g.summary)}`, `TRIGGER:-P${Math.max(1, ev.lead)}D`, 'END:VALARM',
-          'END:VEVENT');
-        continue;
-      }
-      const { summary, desc } = calText(it);
-      L.push('BEGIN:VEVENT', `UID:${it.id}-${ymd(ev.due)}@takecare`, `DTSTAMP:${stamp}`,
-        `DTSTART;VALUE=DATE:${ymd(ev.due)}`, `DTEND;VALUE=DATE:${ymd(addDays(ev.due, 1))}`,
-        `SUMMARY:${icsEsc(summary)}`, `DESCRIPTION:${icsEsc(desc)}`, 'TRANSP:TRANSPARENT',
-        'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(summary)}`, `TRIGGER:-P${Math.max(1, ev.lead)}D`, 'END:VALARM',
-        'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(summary)}`, 'TRIGGER:-P1D', 'END:VALARM',
+      const g = calInfo(it); if (!g.ev.due || g.ev.past) continue; n++;
+      L.push('BEGIN:VEVENT', `UID:${it.id}@takecare`, `DTSTAMP:${stamp}`,
+        g.timed ? `DTSTART:${g.start}` : `DTSTART;VALUE=DATE:${g.start}`, g.timed ? `DTEND:${g.end}` : `DTEND;VALUE=DATE:${g.end}`,
+        ...(g.rrule ? [g.rrule] : []), `SUMMARY:${icsEsc(g.summary)}`, `DESCRIPTION:${icsEsc(g.desc)}`,
+        ...(it.place ? [`LOCATION:${icsEsc(it.place)}`] : []), 'TRANSP:TRANSPARENT',
+        'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(g.summary)}`, `TRIGGER:-P${Math.max(1, g.ev.lead)}D`, 'END:VALARM',
+        ...(typeOf(it).car && g.ev.lead > 1 ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(g.summary)}`, 'TRIGGER:-P1D', 'END:VALARM'] : []),
         'END:VEVENT');
     }
     L.push('END:VCALENDAR');
@@ -1251,7 +1397,7 @@
   }
   function exportIcs(items, name) {
     const { text, n } = buildIcs(items);
-    if (!n) { toast('Tarihli kayıt yok', { warn: true }); return; }
+    if (!n) { toast('Tarihli aktif hatırlatıcı yok', { warn: true }); return; }
     download(name, text, 'text/calendar;charset=utf-8');
     toast(`${n} etkinlik .ics olarak indirildi`);
   }
@@ -1264,19 +1410,18 @@
 
   /* ================= Bildirimler ================= */
   function checkReminders(silentToast) {
-    const list = S.data.items.filter(i => isGen(i) || carVisible(i)).map(it => ({ it, ev: evalItem(it) }))
-      .filter(x => x.ev.status === 'danger' || x.ev.status === 'warn').sort((a, b) => sortKey(a.ev) - sortKey(b.ev));
+    const list = activeAll().filter(x => x.ev.status === 'danger' || x.ev.status === 'warn').sort((a, b) => sortKey(a.ev) - sortKey(b.ev));
     if (!list.length) return;
     if (!silentToast) {
-      const late = list.filter(x => x.ev.late).length, soon = list.length - late;
-      toast([late ? `${late} kayıt gecikmiş` : '', soon ? `${soon} kayıt yaklaşıyor` : ''].filter(Boolean).join(', '), { warn: true, action: 'Göster', onAction: () => { S.view.mod = 'all'; S.view.filter = 'soon'; S.view.vehicle = 'all'; render(); } });
+      const near = list.filter(x => x.ev.status === 'danger').length, soon = list.length - near;
+      toast([near ? `${near} hatırlatıcı çok yakın` : '', soon ? `${soon} hatırlatıcı yaklaşıyor` : ''].filter(Boolean).join(', '), { warn: true, action: 'Göster', onAction: () => setTab('active', { filter: 'soon' }) });
     }
     if (!S.data.settings.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
     const key = 'takecare.notified', day = toISO(today());
     if (localStorage.getItem(key) === day) return;
     localStorage.setItem(key, day);
-    const body = list.slice(0, 5).map(({ it, ev }) => `• ${it.title || CATS[it.cat].name} (${ev.gen ? CATS[it.cat].short : vLabel(vehicleById(it.vehicleId))}) — ${dayText(ev)}`).join('\n') + (list.length > 5 ? `\n+${list.length - 5} kayıt daha` : '');
-    try { new Notification('TakeCar-e hatırlatma', { body, icon: 'assets/icon-192.png', tag: 'takecare-daily' }); } catch (e) { console.warn(e); }
+    const body = list.slice(0, 5).map(({ it, ev }) => { const v = vehicleById(it.vehicleId); return `• ${it.title || typeOf(it).name} (${v ? vLabel(v) : typeOf(it).short || typeOf(it).name}) — ${dayText(ev)}`; }).join('\n') + (list.length > 5 ? `\n+${list.length - 5} hatırlatıcı daha` : '');
+    try { new Notification('Memora hatırlatma', { body, icon: 'assets/icon-192.png', tag: 'memora-daily' }); } catch (e) { console.warn(e); }
   }
 
   /* ================= Google Drive senkronu köprüsü (assets/sync.js ile) ================= */
@@ -1292,14 +1437,10 @@
     offline:    { icon: 'i-cloud-off',   text: 'Çevrimdışı — değişiklikler bağlantı gelince gönderilecek' },
     error:      { icon: 'i-alert',       text: 'Senkron hatası' },
   };
-  function syncButtonHTML() {
-    const u = SYNC_UI[S.sync.state] || SYNC_UI.local;
-    return `${icon(u.icon)}<span class="sync-dot"></span>`;
-  }
   function paintSync() {
     const b = $('#sync-btn'); if (!b) return;
     const u = SYNC_UI[S.sync.state] || SYNC_UI.local;
-    b.innerHTML = syncButtonHTML();
+    b.innerHTML = `${icon(u.icon)}<span class="sync-dot"></span>`;
     b.dataset.state = S.sync.state;
     b.title = (S.sync.note || u.text) + (S.sync.user ? `\n${S.sync.user.email}` : '');
   }
@@ -1308,7 +1449,6 @@
     S.sync = { ...S.sync, note: '', ...s };
     paintSync(); refreshSettings();
     // Sayfayı yalnızca senkron durumuna bağlı içerik (uyarı şeridi, "Drive'a bağlan" düğmesi) gerçekten değiştiyse yeniden çiz.
-    // Arka plandaki dakikalık eşitlemede "eşitleniyor → eşit" geçişi yalnızca üstteki bulut simgesini değiştirir.
     if (prev !== S.sync.state) {
       const key = st => { const keep = S.sync.state; S.sync.state = st; const k = bannerHTML() + (st === 'signedout'); S.sync.state = keep; return k; };
       if (key(prev) !== key(S.sync.state)) render();
@@ -1318,7 +1458,7 @@
   function applyRemote(d) {
     const keep = Object.fromEntries(LOCAL_SETTINGS.map(k => [k, S.data.settings[k]]));
     const next = normalize({ ...d, settings: { ...(d.settings || {}), ...keep } });
-    const sig = x => JSON.stringify([x.vehicles, x.items, x.settings]);
+    const sig = x => JSON.stringify([x.vehicles, x.items, x.categories, x.settings]);
     if (sig(next) === sig(S.data)) return;
     next.updatedAt = Date.now();
     S.data = next; saveLocal(); render(); refreshSettings();
@@ -1326,12 +1466,11 @@
   const fmtAgo = t => { if (!t) return ''; const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'az önce' : s < 3600 ? `${Math.round(s / 60)} dk önce` : new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
 
   /* ---- Yerel (file://) sürümden online sürüme veri aktarımı ----
-   * Eski sürüm Edge'de dosyadan açıldığı için verisi file:// kaynağının localStorage'ında duruyor;
-   * online sürüm buna erişemez. "Verilerimi online sürüme taşı" online sürümü yeni pencerede açar,
-   * veriyi postMessage ile yalnızca o adrese gönderir. Kaynaktaki veri silinmez. */
+   * Dosyadan açılan sürüm verisini file:// kaynağının localStorage'ında tutar; online sürüm buna erişemez.
+   * "Verilerimi online sürüme taşı" online sürümü yeni pencerede açar, veriyi postMessage ile yalnızca o adrese gönderir. */
   function moveOnline() {
     if (!ONLINE_URL) return;
-    const w = window.open(ONLINE_URL + (ONLINE_URL.includes('?') ? '&' : '?') + 'from=local', 'takecare-online');
+    const w = window.open(ONLINE_URL + (ONLINE_URL.includes('?') ? '&' : '?') + 'from=local', 'memora-online');
     if (!w) { toast('Pencere açılamadı. Bunun yerine Ayarlar → Yedek indir ile dosya olarak taşıyabilirsin.', { warn: true }); return; }
     const onMsg = e => {
       if (e.origin !== ONLINE_ORIGIN || e.source !== w) return;
@@ -1340,6 +1479,7 @@
     };
     addEventListener('message', onMsg);
   }
+  const byId = (a, b) => { const m = new Map(a.map(x => [x.id, x])); b.forEach(x => m.set(x.id, x)); return [...m.values()]; };
   function receiveHandoff() {
     if (!IS_WEB || !window.opener || !/[?&]from=local\b/.test(location.search)) return;
     history.replaceState(null, '', location.pathname);
@@ -1347,16 +1487,16 @@
       if (e.source !== window.opener || e.data?.type !== 'takecare:data') return;
       removeEventListener('message', onMsg);
       const fd = e.data.data;
-      if (!fd || !Array.isArray(fd.vehicles) || !Array.isArray(fd.items)) return;
+      if (!fd || !Array.isArray(fd.items)) return;
+      const fv = Array.isArray(fd.vehicles) ? fd.vehicles : [];
       const has = S.data.vehicles.length || S.data.items.length;
-      const ok = await confirmBox(`Bilgisayardaki eski sürümden <b>${fd.vehicles.length} araç, ${fd.items.length} kayıt</b> geldi.` +
+      const ok = await confirmBox(`Bilgisayardaki sürümden <b>${fd.items.length} hatırlatıcı${fv.length ? ', ' + fv.length + ' araç' : ''}</b> geldi.` +
         (has ? ' Bu cihazda zaten veri var; gelen veriler bunlarla <b>birleştirilecek</b> (aynı kayıtlarda gelen sürüm geçerli olur).' : ' Bu cihaza alınsın mı?') +
         '<br><br>Sonrasında Google Drive’a bağladığında oraya kopyalanıp doğrulanacak. Eski sürümdeki veriler silinmez.', { ok: 'Aktar', title: 'Veri aktarımı' });
       if (!ok) return;
       try { localStorage.setItem('takecare.backup.handoff', JSON.stringify({ at: new Date().toISOString(), data: S.data })); } catch { }
-      const byId = (a, b) => { const m = new Map(a.map(x => [x.id, x])); b.forEach(x => m.set(x.id, x)); return [...m.values()]; };
-      S.data = normalize({ ...fd, vehicles: byId(S.data.vehicles, fd.vehicles), items: byId(S.data.items, fd.items), settings: { ...S.data.settings, theme: fd.settings?.theme || S.data.settings.theme, notify: fd.settings?.notify ?? S.data.settings.notify } });
-      if (S.data.vehicles.length === 1) S.view.vehicle = S.data.vehicles[0].id;
+      const inc = normalize(fd);
+      S.data = normalize({ ...S.data, vehicles: byId(S.data.vehicles, inc.vehicles), items: byId(S.data.items, inc.items), categories: byId(S.data.categories, inc.categories), settings: { ...S.data.settings, theme: fd.settings?.theme || S.data.settings.theme, notify: fd.settings?.notify ?? S.data.settings.notify } });
       save(); render();
       try { window.opener.postMessage({ type: 'takecare:done' }, '*'); } catch { }
       if (window.TCSync?.live) window.TCSync.verify('import');
@@ -1373,9 +1513,9 @@
       const f = inp.files[0]; if (!f) return;
       try {
         const fd = JSON.parse(await f.text());
-        if (!Array.isArray(fd.vehicles)) throw new Error('Geçerli bir TakeCar-e dosyası değil');
-        if (!Array.isArray(fd.items)) fd.items = [];
-        if (S.data.vehicles.length && !await confirmBox(`Yedekteki veriler (${fd.vehicles.length} araç, ${fd.items.length} kayıt) mevcut verilerin yerini alacak${window.TCSync?.live ? ' — Drive’da ve diğer cihazlarında da' : ''}. Devam edilsin mi?`, { ok: 'Yükle' })) return;
+        if (!fd || (!Array.isArray(fd.items) && !Array.isArray(fd.vehicles))) throw new Error('Geçerli bir Memora / TakeCar-e yedeği değil');
+        const n = Array.isArray(fd.items) ? fd.items.length : 0, nv = Array.isArray(fd.vehicles) ? fd.vehicles.length : 0;
+        if ((S.data.items.length || S.data.vehicles.length) && !await confirmBox(`Yedekteki veriler (${n} hatırlatıcı, ${nv} araç) mevcut verilerin yerini alacak${window.TCSync?.live ? ' — Drive’da ve diğer cihazlarında da' : ''}. Devam edilsin mi?`, { ok: 'Yükle' })) return;
         try { localStorage.setItem('takecare.backup.import', JSON.stringify({ at: new Date().toISOString(), data: S.data })); } catch { }
         const keep = Object.fromEntries(LOCAL_SETTINGS.map(k => [k, S.data.settings[k]]));
         S.data = normalize({ ...fd, settings: { ...(fd.settings || {}), ...keep } });
@@ -1399,10 +1539,10 @@
     let syncBox;
     if (sy.state === 'local') {
       syncBox = !IS_WEB
-        ? p('Bu sürüm bilgisayardaki dosyadan açıldı; Google Drive senkronu yalnızca online sürümde çalışır.') + (ONLINE_URL ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${S.data.vehicles.length ? `<button class="btn sm primary" data-s="move-online">${icon('i-upload')}Verilerimi online sürüme taşı</button>` : ''}<a class="btn sm" href="${esc(ONLINE_URL)}">Online sürümü aç</a></div>` : '')
+        ? p('Bu sürüm bilgisayardaki dosyadan açıldı; Google Drive senkronu yalnızca online sürümde çalışır.') + (ONLINE_URL ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${S.data.items.length ? `<button class="btn sm primary" data-s="move-online">${icon('i-upload')}Verilerimi online sürüme taşı</button>` : ''}<a class="btn sm" href="${esc(ONLINE_URL)}">Online sürümü aç</a></div>` : '')
         : p('Drive senkronu yapılandırılmamış. Veriler yalnızca bu cihazda saklanıyor.');
     } else if (!u) {
-      syncBox = p(sy.state === 'noload' ? esc(sy.error) : 'Google Drive’ına bağlarsan kayıtların <b>kendi Drive’ındaki</b> tek bir dosyada saklanır; aynı hesapla bağladığın her cihazda kendiliğinden görünür. Uygulamanın sunucusu yok, verilerini geliştirici dahil kimse görmez. İnternet yokken de çalışır, bağlantı gelince eşitler.')
+      syncBox = p(sy.state === 'noload' ? esc(sy.error) : 'Google Drive’ına bağlarsan hatırlatıcıların <b>kendi Drive’ındaki</b> tek bir dosyada saklanır; aynı hesapla bağladığın her cihazda kendiliğinden görünür. Uygulamanın sunucusu yok, verilerini geliştirici dahil kimse görmez. İnternet yokken de çalışır, bağlantı gelince eşitler.')
         + (sy.state === 'signedout' ? `<button class="btn sm primary" data-s="sign-in" style="margin-bottom:10px">${icon('i-google')}Google Drive’a bağlan</button>` : '');
     } else {
       syncBox = `<div class="vrow sync-row" data-state="${sy.state}" style="margin-bottom:10px">
@@ -1422,8 +1562,14 @@
       <div class="theme-grid">${THEMES.map(t => `<button class="theme-opt ${st.theme === t.id ? 'active' : ''}" data-theme-id="${t.id}">
         <div class="theme-prev" style="background:${t.p[0]}"><i style="background:${t.p[1]};height:60%"></i><i style="background:${t.p[2]};height:100%"></i><i style="background:${t.p[1]};height:40%"></i></div><b>${t.name}</b></button>`).join('')}</div>
 
+      <div class="sub-h">${icon('i-car')} Araçlar</div>
+      ${p(S.data.vehicles.length ? `${S.data.vehicles.length} araç kayıtlı. Araç hatırlatıcıları Kategoriler → Araç bölümünde, giderleri üstteki grafik düğmesinde.` : 'Muayene, sigorta, MTV ve bakım gibi tarihleri takip etmek için araç ekleyebilirsin.')}
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${S.data.vehicles.length ? `<button class="btn sm" data-s="vehicles">${icon('i-gear')}Araçları yönet</button><button class="btn sm" data-s="expenses">${icon('i-chart')}Araç giderleri</button>` : `<button class="btn sm" data-s="add-vehicle">${icon('i-plus')}Araç ekle</button>`}
+      </div>
+
       <div class="sub-h">Manuel yedek</div>
-      ${p('Senkrondan bağımsız, elle alınan JSON yedeği. Dışa aktardığın dosyayı istediğin yerde (ör. Drive) saklayabilir, gerekirse içe aktarabilirsin.')}
+      ${p('Senkrondan bağımsız, elle alınan JSON yedeği. Dışa aktardığın dosyayı istediğin yerde (ör. Drive) saklayabilir, gerekirse içe aktarabilirsin. Eski TakeCar-e yedekleri de yüklenebilir.')}
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn sm" data-s="export">${icon('i-download')}Dışa aktar (yedek indir)</button>
         <button class="btn sm" data-s="import">${icon('i-upload')}İçe aktar (yedekten yükle)</button>
@@ -1439,8 +1585,8 @@
       </div>
 
       <div class="sub-h">Google Takvim</div>
-      <p class="muted" style="font-size:13px;line-height:1.6;margin:0 0 10px">Kartlardaki <b>Takvim</b> butonu etkinliği Google Takvim'de başlığı, tarihi, saati, yeri ve tekrarı (her yıl / her ay) dolu olarak açar; sen sadece <b>Kaydet</b>'e basarsın. İpucu: Google Takvim'de <b>“TakeCar-e”</b> adında ayrı bir takvim oluştur ve bu takvimin <b>tüm gün etkinlikleri</b> için varsayılan bildirimleri (ör. 7 gün, 1 gün önce; e-posta ve bildirim) ayarla. Etkinlikleri o takvime kaydettiğinde telefonuna bildirim ve istersen e-posta gelir.</p>
-      <button class="btn sm" data-s="ics">${icon('i-cal')}Tüm kayıtları .ics olarak indir</button>
+      <p class="muted" style="font-size:13px;line-height:1.6;margin:0 0 10px">Kartlardaki <b>takvim</b> düğmesi etkinliği Google Takvim'de başlığı, tarihi, saati, yeri ve döngüsü (her hafta / ay / yıl…) dolu olarak açar; sen sadece <b>Kaydet</b>'e basarsın. İpucu: Google Takvim'de <b>“Memora”</b> adında ayrı bir takvim oluştur ve bu takvimin <b>tüm gün etkinlikleri</b> için varsayılan bildirimleri (ör. 7 gün, 1 gün önce; e-posta ve bildirim) ayarla. Etkinlikleri o takvime kaydettiğinde telefonuna bildirim ve istersen e-posta gelir.</p>
+      <button class="btn sm" data-s="ics">${icon('i-cal')}Tüm aktif hatırlatıcıları .ics olarak indir</button>
 
       <div class="sub-h">Tehlikeli bölge</div>
       <button class="btn sm danger" data-s="reset">${icon('i-trash')}Tüm verileri sıfırla</button>`;
@@ -1460,13 +1606,16 @@
             case 'sign-out': return window.TCSync?.signOut();
             case 'sync-now': return window.TCSync?.verify('manual');
             case 'move-online': return moveOnline();
-            case 'export': return download(`takecare-yedek-${toISO(today())}.json`, JSON.stringify(S.data, null, 2), 'application/json');
+            case 'vehicles': return openVehicles();
+            case 'expenses': return openExpenses();
+            case 'add-vehicle': return openVehicleForm();
+            case 'export': return download(`memora-yedek-${toISO(today())}.json`, JSON.stringify(S.data, null, 2), 'application/json');
             case 'import': return importJson();
             case 'perm': await Notification.requestPermission(); drawSettings(ov); return;
-            case 'test': try { new Notification('TakeCar-e', { body: 'Bildirimler çalışıyor 🚗', icon: 'assets/icon-192.png' }); } catch (err) { toast('Bildirim gösterilemedi', { warn: true }); } return;
-            case 'ics': return exportIcs(S.data.items.filter(i => isGen(i) || carVisible(i)), 'takecare-tum-kayitlar.ics');
+            case 'test': try { new Notification('Memora', { body: 'Bildirimler çalışıyor 💜', icon: 'assets/icon-192.png' }); } catch (err) { toast('Bildirim gösterilemedi', { warn: true }); } return;
+            case 'ics': return exportIcs(S.data.items, 'memora-hatirlaticilar.ics');
             case 'reset':
-              if (!await confirmBox(`Tüm araçlar, kayıtlar ve geçmiş silinecek${window.TCSync?.live ? ' — <b>Drive’da ve senkronlu tüm cihazlarında da</b>' : ''}. Bu işlem geri alınamaz; istersen önce Dışa aktar ile yedek al.`, { ok: 'Her şeyi sil', danger: true })) return;
+              if (!await confirmBox(`Tüm hatırlatıcılar, kategoriler, araçlar ve geçmiş silinecek${window.TCSync?.live ? ' — <b>Drive’da ve senkronlu tüm cihazlarında da</b>' : ''}. Bu işlem geri alınamaz; istersen önce Dışa aktar ile yedek al.`, { ok: 'Her şeyi sil', danger: true })) return;
               try { localStorage.setItem('takecare.backup.reset', JSON.stringify({ at: new Date().toISOString(), data: S.data })); } catch { }
               S.data = { ...defaultData(), settings: { ...defaultData().settings, theme: S.data.settings.theme, syncBannerDismissed: S.data.settings.syncBannerDismissed } }; save(); closeModal(); render(); toast('Tüm veriler silindi'); return;
           }
@@ -1479,17 +1628,17 @@
     openModal({
       title: 'Hakkında',
       body: `<div class="about">
-        <img class="logo-xl" src="assets/icon.svg?v=3" alt="TakeCar-e simgesi">
-        <h2>TakeCar<span>-e</span></h2>
+        <img class="logo-xl" src="assets/icon.svg?v=4" alt="Memora simgesi">
+        <h2 class="brand-word">memora</h2>
         <div class="ver">Sürüm ${APP.version}</div>
-        <p>Hatırlanması gereken tüm tarihleri tek ekranda toplayan kişisel takip uygulaması. Araç vergisi, muayene, sigorta ve bakımın yanında doğum günleri, yıldönümleri, davetler, randevular ve ödemeleri geri sayımla izler, zamanı geldiğinde hatırlatır.</p>
+        <p>Hatırlanması gereken tüm günleri tek ekranda toplayan kişisel hatırlatıcı. Doğum günleri, yıldönümleri, randevular, ödemeler, belgeler ve aracının vergi, muayene, sigorta, bakım tarihlerini geri sayımla izler; sürekli tekrar edenleri döngüde kendiliğinden yeniler.</p>
         <div class="feat">
-          <div>${icon('i-car')}Sınırsız araç</div>
-          <div>${icon('g-dogum')}Doğum günü, yıldönümü, davet</div>
-          <div>${icon('i-refresh')}Tek tıkla dönem yenileme</div>
-          <div>${icon('i-gauge')}Km'ye göre bakım tahmini</div>
-          <div>${icon('i-chart')}Gider raporu</div>
-          <div>${icon('i-bell')}Yaklaşan tarih bildirimi</div>
+          <div>${icon('i-bell')}Geri sayımlı hatırlatıcılar</div>
+          <div>${icon('i-refresh')}Otomatik tekrar (döngü)</div>
+          <div>${icon('i-tag')}Kendi kategorilerin</div>
+          <div>${icon('i-history')}Süresi dolanlar için Geçmiş</div>
+          <div>${icon('i-car')}Araç takibi, km’ye göre bakım</div>
+          <div>${icon('i-chart')}Araç gider raporu</div>
           <div>${icon('i-cal')}Google Takvim entegrasyonu</div>
           <div>${icon('i-cloud-check')}Cihazlar arası senkron</div>
           <div>${icon('i-cloud-off')}Çevrimdışı çalışma</div>
@@ -1508,14 +1657,30 @@
   }
 
   /* ================= Olaylar ================= */
+  function itemMenu(el, it) {
+    const id = it.id, ty = typeOf(it), loop = isLoop(it);
+    const items = [];
+    if (ty.car) items.push({ icon: 'i-refresh', label: 'Yeni döneme geçir', run: () => openRenew(id) }, { icon: 'i-history', label: 'Dönemler ve harcamalar', run: () => openHistory(id) });
+    items.push(
+      { icon: 'i-refresh', label: loop ? 'Döngüyü kapat' : 'Döngüyü aç', run: () => toggleLoop(id) },
+      { icon: 'i-cal', label: "Google Takvim'e ekle", run: () => openGcal(id) },
+      { icon: 'i-download', label: '.ics dosyası indir', run: () => exportIcs([it], `memora-${it.cat}.ics`) },
+      { icon: 'i-edit', label: 'Düzenle', run: () => openForm(it) },
+      '-',
+      { icon: 'i-trash', label: 'Sil', danger: true, run: () => deleteItem(id) },
+    );
+    openMenu(el, items);
+  }
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
     const id = el.dataset.id;
     switch (el.dataset.act) {
       case 'about': return openAbout();
-      case 'new-item': return openNewMenu(el);
-      case 'new-gen': return openGenForm(null, el.dataset.cat);
+      case 'new': return openForm(null, { type: el.dataset.type, category: el.dataset.cat });
       case 'tab': return setTab(el.dataset.v);
+      case 'sel-cat': S.view.cat = id; S.view.filter = 'all'; S.view.q = ''; return render();
+      case 'new-cat': return editCategory(null).then(c => { if (c) { S.view.cat = c.id; render(); } });
+      case 'edit-cat': return editCategory(catById(id));
       case 'expenses': return openExpenses();
       case 'vehicles': return openVehicles();
       case 'settings': return openSettings();
@@ -1524,7 +1689,9 @@
       case 'km': return openKm(id);
       case 'renew': return openRenew(id);
       case 'cal': return openGcal(id);
-      case 'edit': { const it = itemById(id); return isGen(it) ? openGenForm(it) : openItemForm(it); }
+      case 'loop': return toggleLoop(id);
+      case 'clear-past': return clearPast();
+      case 'edit': { const it = itemById(id); return it && openForm(it); }
       case 'sel-vehicle': S.view.vehicle = id; S.data.settings.lastVehicle = id; saveLocal(); return render();
       case 'filter': S.view.filter = el.dataset.v; return render();
       case 'sort': S.view.sort = el.dataset.v; return render();
@@ -1533,25 +1700,7 @@
       case 'move-online': return moveOnline();
       case 'import-json': return importJson();
       case 'dismiss-banner': S.data.settings.syncBannerDismissed = true; saveLocal(); return render();
-      case 'menu': {
-        const it = itemById(id); if (!it) return;
-        if (isGen(it)) return openMenu(el, [
-          { icon: 'i-cal', label: "Google Takvim'e ekle", run: () => openGcal(id) },
-          { icon: 'i-download', label: '.ics dosyası indir', run: () => exportIcs([it], `takecare-${it.cat}.ics`) },
-          { icon: 'i-edit', label: 'Düzenle', run: () => openGenForm(it) },
-          '-',
-          { icon: 'i-trash', label: 'Sil', danger: true, run: () => deleteItem(id) },
-        ]);
-        return openMenu(el, [
-          { icon: 'i-refresh', label: 'Yeni döneme geçir', run: () => openRenew(id) },
-          { icon: 'i-history', label: 'Geçmiş ve harcamalar', run: () => openHistory(id) },
-          { icon: 'i-cal', label: "Google Takvim'e ekle", run: () => openGcal(id) },
-          { icon: 'i-download', label: '.ics dosyası indir', run: () => exportIcs([it], `takecare-${it.cat}.ics`) },
-          { icon: 'i-edit', label: 'Düzenle', run: () => openItemForm(it) },
-          '-',
-          { icon: 'i-trash', label: 'Sil', danger: true, run: () => deleteItem(id) },
-        ]);
-      }
+      case 'menu': { const it = itemById(id); return it && itemMenu(el, it); }
     }
   });
   document.addEventListener('input', e => { if (e.target.id === 'q') { S.view.q = e.target.value; renderGrid(); } });
@@ -1562,8 +1711,8 @@
       if ($('#modal-root').innerHTML) return closeModal();
     }
     const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
-    if (!typing && !$('#modal-root').innerHTML) {
-      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openNewMenu($('[data-act="new-item"]')); }
+    if (!typing && !$('#modal-root').innerHTML && !$('.overlay.confirm')) {
+      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openForm(null); }
       if (e.key === '/') { e.preventDefault(); $('#q')?.focus(); }
     }
   });
@@ -1585,9 +1734,9 @@
   init();
 
   // Senkron modülü (sync.js) ve geliştirme / test için
-  window.TakeCarE = {
-    S, render, evalItem, APP,
-    getData: () => JSON.parse(JSON.stringify(S.data)),
+  window.Memora = {
+    S, render, evalItem, APP, migrateItem, occurrence,
+    getData: () => clone(S.data),
     applyRemote, setSyncState, toast, confirmBox, chooseBox,
   };
 })();

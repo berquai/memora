@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>TakeCar-e</title>
-  <meta name="description" content="Araç tarihleri, doğum günleri, yıldönümleri ve tüm önemli günler için hatırlatıcı — Berkay Çelik">
+  <title>Memora</title>
+  <meta name="description" content="Doğum günleri, yıldönümleri, randevular, ödemeler ve araç tarihleri için geri sayımlı hatırlatıcı — Berkay Çelik">
   <meta name="author" content="Berkay Çelik">
-  <meta name="theme-color" content="#0e2533">
-  <link rel="icon" href="assets/icon.svg?v=3" type="image/svg+xml">
-  <link rel="icon" href="assets/icon-192.png?v=3" sizes="192x192" type="image/png">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=3">
-  <meta name="apple-mobile-web-app-title" content="TakeCar-e">
+  <meta name="theme-color" content="#0f0a24">
+  <link rel="icon" href="assets/icon.svg?v=4" type="image/svg+xml">
+  <link rel="icon" href="assets/icon-192.png?v=4" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=4">
+  <meta name="apple-mobile-web-app-title" content="Memora">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="assets/styles.css?v=2.3.4">
+  <link rel="manifest" href="manifest.webmanifest?v=4">
+  <link rel="stylesheet" href="assets/styles.css?v=3.0.0">
   <script>
-    // Tema yanıp sönmesini önlemek için erken uygula
+    // Tema yanıp sönmesini önlemek için erken uygula (yerel veri anahtarı TakeCar-e döneminden kalma)
     (function () {
       var t = 'system';
       try { t = (JSON.parse(localStorage.getItem('takecare.data') || '{}').settings || {}).theme || 'system'; } catch (e) {}
@@ -28,16 +28,16 @@
 <body>
   <header class="topbar">
     <a class="brand" data-act="about" title="Hakkında">
-      <img class="brand-logo" src="assets/icon.svg?v=3" alt="" width="38" height="38">
-      <div class="brand-name">TakeCar<span>-e</span></div>
+      <img class="brand-logo" src="assets/icon.svg?v=4" alt="" width="38" height="38">
+      <div class="brand-name brand-word">memora</div>
     </a>
     <nav class="tabs" id="tabs" aria-label="Bölümler">
-      <button data-act="tab" data-v="all">Tümü</button>
-      <button data-act="tab" data-v="arac">Araçlar</button>
-      <button data-act="tab" data-v="genel"><span class="lg">Diğer Hatırlatıcılar</span><span class="sm">Diğer</span></button>
+      <button data-act="tab" data-v="active"><span class="lg">Aktif Hatırlatıcılar</span><span class="sm">Aktif</span></button>
+      <button data-act="tab" data-v="cats">Kategoriler</button>
+      <button data-act="tab" data-v="past">Geçmiş</button>
     </nav>
     <div class="top-actions">
-      <button class="btn primary" data-act="new-item" title="Yeni kayıt (N)"><svg class="i"><use href="#i-plus"/></svg><span class="lbl">Yeni kayıt</span></button>
+      <button class="btn primary" data-act="new" title="Yeni hatırlatıcı (N)"><svg class="i"><use href="#i-plus"/></svg><span class="lbl">Yeni hatırlatıcı</span></button>
       <button class="btn ghost icon" data-act="expenses" title="Araç giderleri"><svg class="i"><use href="#i-chart"/></svg></button>
       <button class="btn ghost icon sync-btn" id="sync-btn" data-act="sync" title="Senkron durumu"></button>
       <button class="btn ghost icon" data-act="settings" title="Ayarlar"><svg class="i"><use href="#i-gear"/></svg></button>
@@ -47,7 +47,7 @@
 
   <main id="app"></main>
 
-  <footer><span>TakeCar-e · <a data-act="about">Berkay Çelik tarafından geliştirilmiştir.</a> · <a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik Politikası</a></span>
+  <footer><span>Memora · <a data-act="about">Berkay Çelik tarafından geliştirilmiştir.</a> · <a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik Politikası</a></span>
     <a class="ig-damga" href="https://www.instagram.com/berkay.celik52/" target="_blank" rel="noopener" title="Instagram"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@berkay.celik52</a></footer>
 
   <div id="modal-root"></div>
@@ -103,12 +103,21 @@
       <symbol id="g-odeme" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
       <symbol id="g-saglik" viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></symbol>
       <symbol id="g-diger" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+      <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+      <!-- Kullanıcı kategorisi simgeleri -->
+      <symbol id="c-ev" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></symbol>
+      <symbol id="c-is" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol>
+      <symbol id="c-okul" viewBox="0 0 24 24"><path d="M2 4h7a3 3 0 0 1 3 3v14a2.5 2.5 0 0 0-2.5-2.5H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v14a2.5 2.5 0 0 1 2.5-2.5H22z"/></symbol>
+      <symbol id="c-hediye" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13"/><path d="M12 8S10.5 3 8 3a2.5 2.5 0 0 0 0 5M12 8s1.5-5 4-5a2.5 2.5 0 0 1 0 5"/></symbol>
+      <symbol id="c-ucak" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol>
+      <symbol id="c-yaprak" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.9-5.4 5.2-6.1C9.5 14.5 12 13 13 12"/></symbol>
+      <symbol id="c-spor" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></symbol>
       <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
     </defs>
   </svg>
 
-  <script src="assets/config.js?v=2.3.4"></script>
-  <script src="assets/app.js?v=2.3.4"></script>
-  <script src="assets/sync.js?v=2.3.4"></script>
+  <script src="assets/config.js?v=3.0.0"></script>
+  <script src="assets/app.js?v=3.0.0"></script>
+  <script src="assets/sync.js?v=3.0.0"></script>
 </body>
 </html>

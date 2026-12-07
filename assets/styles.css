@@ -1,4 +1,4 @@
-/* TakeCar-e — Berkay Çelik */
+/* Memora — Berkay Çelik */
 :root {
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
@@ -9,42 +9,42 @@
 
 /* ---------- Temalar ---------- */
 :root, [data-theme="light"] {
-  --bg: #eef1f6;
-  --bg-grad: radial-gradient(1200px 600px at 100% -10%, #dbe6ff 0%, transparent 60%), radial-gradient(900px 500px at -10% 110%, #e3f5ee 0%, transparent 55%);
+  --bg: #f1eff9;
+  --bg-grad: radial-gradient(1200px 600px at 100% -10%, #e4dcff 0%, transparent 60%), radial-gradient(900px 500px at -10% 110%, #fbe3f2 0%, transparent 55%);
   --surface: #ffffff;
-  --surface-2: #f5f7fb;
-  --surface-3: #e9edf4;
-  --border: #dde3ec;
-  --text: #121826;
-  --muted: #64708a;
-  --accent: #2f6bff;
-  --accent-2: #00b3a4;
+  --surface-2: #f6f4fc;
+  --surface-3: #ebe7f6;
+  --border: #e0dbee;
+  --text: #17132a;
+  --muted: #6b6787;
+  --accent: #6a42f5;
+  --accent-2: #e0479e;
   --accent-ink: #ffffff;
   --ok: #12a46b;
   --warn: #e69a00;
   --danger: #e5484d;
-  --ring-track: #e6eaf2;
-  --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px rgba(16, 24, 40, .06);
+  --ring-track: #ebe8f4;
+  --shadow: 0 1px 2px rgba(30, 16, 70, .05), 0 8px 24px rgba(30, 16, 70, .06);
   --shadow-lg: 0 24px 64px rgba(16, 24, 40, .18);
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --bg: #0d1117;
-  --bg-grad: radial-gradient(1200px 600px at 100% -10%, rgba(47, 107, 255, .16) 0%, transparent 60%), radial-gradient(900px 500px at -10% 110%, rgba(0, 179, 164, .10) 0%, transparent 55%);
-  --surface: #161b24;
-  --surface-2: #1c2230;
-  --surface-3: #252d3d;
-  --border: #2a3343;
-  --text: #e8ecf4;
-  --muted: #8b96ad;
-  --accent: #5b8cff;
-  --accent-2: #22c7b8;
-  --accent-ink: #0b0f16;
+  --bg: #0e0b1a;
+  --bg-grad: radial-gradient(1200px 600px at 100% -10%, rgba(124, 77, 255, .20) 0%, transparent 60%), radial-gradient(900px 500px at -10% 110%, rgba(236, 72, 153, .10) 0%, transparent 55%);
+  --surface: #17132a;
+  --surface-2: #1d1830;
+  --surface-3: #282240;
+  --border: #2e2846;
+  --text: #ece8f8;
+  --muted: #9a93b8;
+  --accent: #a284ff;
+  --accent-2: #f472b6;
+  --accent-ink: #0e0b1a;
   --ok: #2fcf8c;
   --warn: #f5b83d;
   --danger: #ff6369;
-  --ring-track: #273043;
+  --ring-track: #2a2443;
   --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, .55);
   color-scheme: dark;
@@ -144,10 +144,11 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
   border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; cursor: pointer; user-select: none; }
-.brand-logo { width: 38px; height: 38px; border-radius: 11px; display: block; flex: none; box-shadow: 0 6px 16px rgba(9, 25, 35, .28); }
-.brand-name { font-family: var(--font-display); font-weight: 700; font-size: 19px; letter-spacing: -.02em; }
-.brand-name span { color: #12b877; }
-[data-theme="dark"] .brand-name span, [data-theme="carbon"] .brand-name span, [data-theme="ocean"] .brand-name span { color: #3ee8a4; }
+.brand-logo { width: 38px; height: 38px; border-radius: 11px; display: block; flex: none; box-shadow: 0 6px 16px rgba(20, 10, 58, .32); }
+.brand-name { font-family: var(--font-display); font-weight: 700; font-size: 21px; letter-spacing: -.03em; }
+/* Logo yazısı: küçük harf, lavanta degrade */
+.brand-word { background: linear-gradient(90deg, #6a42f5, #b07cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-theme="dark"] .brand-word, [data-theme="carbon"] .brand-word, [data-theme="ocean"] .brand-word { background-image: linear-gradient(90deg, #a78bfa, #e3c8ff); }
 .top-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }
 
 /* ---------- Butonlar ---------- */
@@ -398,9 +399,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 
 /* Hakkında */
 .about { text-align: center; padding: 10px 6px 4px; }
-.about .logo-xl { display: block; width: 96px; height: 96px; margin: 0 auto 14px; border-radius: 26px; box-shadow: 0 16px 40px rgba(9, 25, 35, .35); }
-.about h2 { margin: 0; font-family: var(--font-display); font-size: 28px; letter-spacing: -.03em; }
-.about h2 span { color: var(--accent); }
+.about .logo-xl { display: block; width: 96px; height: 96px; margin: 0 auto 14px; border-radius: 26px; box-shadow: 0 16px 40px rgba(20, 10, 58, .4); }
+.about h2 { margin: 0; font-family: var(--font-display); font-size: 30px; letter-spacing: -.03em; }
 .about .ver { display: inline-block; margin: 8px 0 14px; padding: 3px 10px; border-radius: 999px; background: var(--surface-3); font-size: 12px; font-weight: 600; color: var(--muted); }
 .about p { color: var(--muted); line-height: 1.6; margin: 0 auto 10px; max-width: 420px; }
 .about .dev { text-align: left; line-height: 1.5; margin-top: 18px; padding: 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
@@ -473,6 +473,74 @@ footer .ig-damga:hover { background: color-mix(in srgb, var(--accent) 88%, #fff)
 .empty .sub-h { text-align: center; }
 .seg-sort { margin-left: auto; }
 
+/* ---------- Memora: döngü, kategoriler, geçmiş ---------- */
+.tabs .badge.muted { background: var(--surface-3); color: var(--muted); }
+.empty .big-logo { display: block; width: 76px; height: 76px; margin: 0 auto 16px; border-radius: 22px; box-shadow: 0 14px 34px rgba(20, 10, 58, .35); }
+
+/* Döngü LED'i: açık = yeşil ışık, kapalı = gri */
+.loop-led { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px 0 9px; border-radius: 8px; border: 1px solid var(--border); background: transparent; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
+.loop-led::before { content: ""; width: 9px; height: 9px; border-radius: 50%; flex: none; background: #a3a9b6; box-shadow: inset 0 -1px 2px rgba(0, 0, 0, .35); transition: background .2s, box-shadow .2s; }
+.loop-led:hover { background: var(--surface-2); }
+.loop-led.on { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 38%, var(--border)); }
+.loop-led.on::before { background: #22e07a; box-shadow: 0 0 0 3px color-mix(in srgb, #22e07a 22%, transparent), 0 0 9px #22e07a; }
+.loop-led.static { height: 22px; padding: 0 8px 0 7px; font-size: 10.5px; letter-spacing: .04em; cursor: default; margin-left: 4px; }
+.loop-led.static:hover { background: transparent; }
+.hero-label .loop-led { text-transform: none; }
+
+/* Anahtar (switch) */
+.switch { position: relative; display: inline-block; width: 46px; height: 26px; flex: none; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.switch i { position: absolute; inset: 0; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border); transition: background .2s, border-color .2s; }
+.switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .2s var(--ease); }
+.switch input:checked + i { background: var(--ok); border-color: transparent; }
+.switch input:checked + i::after { transform: translateX(20px); }
+.switch input:focus-visible + i { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+
+/* Formda tekrar kutusu */
+.repeat-box { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); gap: 10px; }
+.rep-head { display: flex; align-items: center; gap: 12px; }
+.rep-head .grow { flex: 1; min-width: 0; }
+.rep-head b { font-size: 13.5px; }
+.rep-head .hint { margin-top: 2px; line-height: 1.4; }
+.rep-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rep-chips .chip.active, .type-groups .chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.rep-custom { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.rep-custom input { width: 84px; }
+.rep-custom select { width: auto; min-width: 130px; }
+.repeat-box input[type="number"], .repeat-box select { background: var(--surface); }
+
+/* Tür seçici */
+.type-pick { margin-bottom: 12px; }
+.lbl-sm { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+.type-groups { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.type-groups .chip svg.i { width: 15px; height: 15px; color: var(--c); }
+.type-groups .chip.active svg.i { color: inherit; }
+.form-hint { font-size: 12.5px; margin: -2px 0 14px; line-height: 1.5; }
+
+/* Kategoriler sekmesi */
+.cat-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.cat-card { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; text-align: left; transition: border-color .15s, box-shadow .15s, transform .15s var(--ease); }
+.cat-card:hover { border-color: color-mix(in srgb, var(--cc, var(--accent)) 50%, var(--border)); transform: translateY(-1px); }
+.cat-card.active { border-color: var(--cc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc) 20%, transparent); background: color-mix(in srgb, var(--cc) 7%, var(--surface)); }
+.cat-card .cat-icon { width: 36px; height: 36px; border-radius: 11px; }
+.cat-card .cat-icon svg { width: 19px; height: 19px; }
+.cat-card .cc-txt { display: grid; min-width: 0; }
+.cat-card .cc-txt b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cat-card .cc-txt small { font-size: 11.5px; color: var(--muted); }
+.cat-card .badge { position: absolute; top: 8px; right: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 10.5px; display: grid; place-items: center; }
+.cat-card.add { border-style: dashed; color: var(--muted); --cc: var(--muted); background: transparent; }
+.cat-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 14px; border-radius: 16px; border: 1px solid var(--border); background: linear-gradient(135deg, color-mix(in srgb, var(--cc, var(--accent)) 12%, var(--surface)), var(--surface) 60%); box-shadow: var(--shadow); }
+.cat-head .cat-icon { width: 44px; height: 44px; border-radius: 13px; }
+.cat-head .grow { flex: 1; min-width: 0; }
+.cat-head .ch-name { font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cat-head .muted { font-size: 12.5px; margin-top: 2px; line-height: 1.45; }
+.cat-head .mini-tag { font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--surface-3); color: var(--muted); font-family: var(--font); }
+.past-head { --cc: var(--muted); }
+.icon-pick { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.icon-pick button { height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; display: grid; place-items: center; color: var(--muted); }
+.icon-pick button.active { border-color: var(--cc); color: var(--cc); background: color-mix(in srgb, var(--cc) 12%, var(--surface)); }
+.card-actions .loop-led { margin-right: 2px; }
+
 /* ---------- Duyarlı ---------- */
 @media (max-width: 1080px) {
   .tabs .lg { display: none; }
@@ -500,6 +568,13 @@ footer .ig-damga:hover { background: color-mix(in srgb, var(--accent) 88%, #fff)
   .tabs button { justify-content: center; height: 36px; padding: 0 6px; font-size: 13.5px; }
   .tabs .lg { display: none; }
   .tabs .sm { display: inline; }
+  .cat-cards { display: flex; overflow-x: auto; margin: 0 -12px 14px; padding: 2px 12px 4px; scrollbar-width: none; }
+  .cat-cards::-webkit-scrollbar { display: none; }
+  .cat-card { flex: none; width: 168px; }
+  .cat-head { padding: 12px; gap: 10px; flex-wrap: wrap; }
+  .cat-head .lbl { display: none; }
+  .cat-head .btn.sm { width: 36px; height: 36px; padding: 0; }
+  .icon-pick { grid-template-columns: repeat(6, 1fr); }
 
   main { padding: 14px 12px calc(40px + env(safe-area-inset-bottom)); }
 

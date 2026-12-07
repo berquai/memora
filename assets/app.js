@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'Memora', version: '3.1.0', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'Memora', version: '3.2.0', author: 'Berkay Çelik', year: 2026 };
   // Yerel depo anahtarları eski (TakeCar-e) adlarıyla kalır: aynı tarayıcıdaki veriler kaybolmasın
   const LS_KEY = 'takecare.data';
   const CFG = window.MEMORA_CONFIG || {};
@@ -55,32 +55,39 @@
     hgs:        { group: 'arac', car: true, name: 'HGS / OGS', short: 'HGS', icon: 'c-hgs', color: '#14b8a6', lead: 15, rep: Y(1), auto: false },
     diger:      { group: 'arac', car: true, name: 'Diğer araç kaydı', short: 'Araç', icon: 'c-diger', color: '#64748b', lead: 15, rep: Y(1), auto: false },
 
-    g_dogum:     { group: 'ozel', req: true, name: 'Doğum Günü', short: 'Doğum günü', icon: 'g-dogum', color: '#ec4899', lead: 7, rep: Y(1), auto: true, emoji: '🎂', nth: 'yaş',
+    g_dogum:     { group: 'ozel', req: true, name: 'Doğum Günü', short: 'Doğum günü', icon: 'g-dogum', color: '#ec4899', lead: 7, rep: Y(1), auto: true, emoji: '🎂', nth: 'yaş', fixedRep: true, notePh: 'ör. Hediye fikri, sevdiği şeyler…',
                    who: 'Kimin doğum günü?', ph: 'ör. Ayşe', blankDate: true, dateLbl: 'Doğum tarihi',
                    hint: 'Doğum yılını biliyorsan gir, kaç yaşına gireceği kartta görünür. Bilmiyorsan bu yılı seçmen yeterli.' },
-    g_yildonumu: { group: 'ozel', req: true, name: 'Yıldönümü', short: 'Yıldönümü', icon: 'g-yildonumu', color: '#e5484d', lead: 14, rep: Y(1), auto: true, emoji: '💍', nth: 'yıl',
+    g_yildonumu: { group: 'ozel', req: true, name: 'Yıldönümü', short: 'Yıldönümü', icon: 'g-yildonumu', color: '#e5484d', lead: 14, rep: Y(1), auto: true, emoji: '💍', nth: 'yıl', fixedRep: true, notePh: 'ör. Hediye fikri, rezervasyon…',
                    who: 'Ne yıldönümü?', ph: 'ör. Evlilik yıldönümümüz', blankDate: true, dateLbl: 'İlk tarih',
                    hint: 'İlk günün tarihini (ör. evlilik tarihi) gir; her yıl kendiliğinden tekrarlanır ve kaçıncı yıl olduğu hesaplanır.' },
-    g_ozel:      { group: 'ozel', req: true, name: 'Özel Gün', short: 'Özel gün', icon: 'g-ozel', color: '#f59e0b', lead: 7, rep: Y(1), auto: true, emoji: '⭐', presets: true,
+    g_ozel:      { group: 'ozel', req: true, name: 'Özel Gün', short: 'Özel gün', icon: 'g-ozel', color: '#f59e0b', lead: 7, rep: Y(1), auto: true, emoji: '⭐', presets: true, fixedRep: true, notePh: 'ör. Kimleri arayacağım, hediye fikri…',
                    who: 'Özel gün', ph: 'ör. Anneler Günü',
                    hint: 'Hazır günlerden birini seçersen tarih otomatik dolar; Anneler / Babalar Günü gibi her yıl değişen günler de doğru hesaplanır.' },
     g_davet:     { group: 'etkinlik', req: true, name: 'Davet / Etkinlik', short: 'Etkinlik', icon: 'g-davet', color: '#7c5cff', lead: 3, rep: Y(1), auto: false, emoji: '🎉', time: true, place: true,
-                   who: 'Etkinlik', ph: 'ör. Ali ile Zeynep’in düğünü' },
+                   who: 'Etkinlik', ph: 'ör. Ali ile Zeynep’in düğünü', dateLbl: 'Etkinlik günü', placePh: 'ör. Kuğulu Park Düğün Salonu',
+                   notePh: 'ör. Hediye, kıyafet, getirilecekler…' },
     g_saglik:    { group: 'saglik', req: true, name: 'Randevu / Kontrol', short: 'Randevu', icon: 'g-saglik', color: '#10b981', lead: 2, rep: M(6), auto: false, emoji: '🩺', time: true, place: true,
-                   who: 'Randevu', ph: 'ör. Diş hekimi kontrolü' },
+                   who: 'Randevu', ph: 'ör. Diş hekimi kontrolü', dateLbl: 'Randevu günü', det: ['Doktor / bölüm', 'ör. Dr. Ayşe Yılmaz, Diş'],
+                   placeLbl: 'Hastane / klinik', placePh: 'ör. Şehir Hastanesi', notePh: 'ör. Yanıma alacağım tahliller, sorular…' },
     g_ilac:      { group: 'saglik', req: true, name: 'İlaç / Aşı', short: 'İlaç / aşı', icon: 'c-ilkyardim', color: '#0ea5e9', lead: 3, rep: M(1), auto: true, emoji: '💊',
-                   who: 'Ne?', ph: 'ör. Grip aşısı, reçete yenileme' },
-    adet:        { group: 'dongu', name: 'Adet Döngüsü', short: 'Adet döngüsü', icon: 'g-dongu', color: '#e8557a', lead: 2, rep: { n: 28, u: 'd' }, auto: true, emoji: '🌸', cycle: true,
+                   who: 'Ne?', ph: 'ör. Grip aşısı, reçete yenileme', dateLbl: 'Sıradaki doz / yenileme günü', det: ['Doz / kullanım', 'ör. Günde 1 tablet, sabah'],
+                   notePh: 'ör. Eczane, reçete bilgisi…' },
+    adet:        { group: 'dongu', name: 'Adet Döngüsü', short: 'Adet döngüsü', icon: 'g-dongu', color: '#e8557a', lead: 2, rep: { n: 28, u: 'd' }, auto: true, emoji: '🌸', cycle: true, notePh: 'ör. Belirtiler, hatırlatmak istediklerin…',
                    who: 'Başlık', ph: 'Adet döngüm', blankDate: true, dateLbl: 'Son adetin başladığı gün',
                    hint: 'Son adetinin başladığı günü, ortalama döngü ve adet süreni gir; sonraki adet, yumurtlama ve doğurgan dönem tahmin edilir. Adetin başladığında kartta “Başladı”ya dokun: ortalama döngü kayıtlı adetlerinden kendiliğinden hesaplanır. Tahminler yalnızca bilgi amaçlıdır; tıbbi tavsiye ya da doğum kontrol yöntemi yerine geçmez.' },
     g_odeme:     { group: 'odeme', req: true, name: 'Ödeme / Fatura', short: 'Ödeme', icon: 'g-odeme', color: '#14b8a6', lead: 3, rep: M(1), auto: true, emoji: '💳', cost: true,
-                   who: 'Ne ödemesi?', ph: 'ör. İnternet faturası', dateLbl: 'Son ödeme günü' },
+                   who: 'Ne ödemesi?', ph: 'ör. İnternet faturası', dateLbl: 'Son ödeme günü', det: ['Kurum / abone no', 'ör. Türk Telekom · 123456'],
+                   notePh: 'ör. Otomatik ödeme talimatı var mı…' },
     g_abonelik:  { group: 'odeme', req: true, name: 'Abonelik', short: 'Abonelik', icon: 'i-refresh', color: '#0891b2', lead: 3, rep: M(1), auto: true, emoji: '🔁', cost: true,
-                   who: 'Hangi abonelik?', ph: 'ör. Müzik, spor salonu', dateLbl: 'Yenilenme günü' },
+                   who: 'Hangi abonelik?', ph: 'ör. Müzik, spor salonu', dateLbl: 'Yenilenme günü', det: ['Plan / hesap', 'ör. Aile planı'],
+                   notePh: 'ör. İptal etmek için son gün…' },
     ehliyet:     { group: 'belge', name: 'Ehliyet Yenileme', short: 'Ehliyet', icon: 'c-ehliyet', color: '#6366f1', lead: 60, rep: Y(10), auto: true, emoji: '🪪',
-                   who: 'Başlık', ph: 'Ehliyet yenileme', dateLbl: 'Geçerlilik bitişi' },
+                   who: 'Başlık', ph: 'Ehliyet yenileme', dateLbl: 'Geçerlilik bitişi', det: ['Ehliyet sınıfı', 'ör. B'],
+                   notePh: 'ör. Sağlık raporu, fotoğraf…' },
     b_belge:     { group: 'belge', req: true, name: 'Belge / Garanti', short: 'Belge', icon: 'i-file', color: '#8b5cf6', lead: 30, rep: Y(10), auto: false, emoji: '📄',
-                   who: 'Ne yenilenecek?', ph: 'ör. Pasaport, kimlik kartı, garanti', dateLbl: 'Son geçerlilik tarihi',
+                   who: 'Ne yenilenecek?', ph: 'ör. Pasaport, kimlik kartı, garanti', dateLbl: 'Son geçerlilik tarihi', det: ['Belge no / satıcı', 'isteğe bağlı'],
+                   notePh: 'ör. Yenileme için gerekenler…',
                    hint: 'Pasaport, kimlik, garanti belgesi gibi bitiş tarihi olan her şey.' },
     g_diger:     { group: 'diger', req: true, name: 'Genel hatırlatıcı', short: 'Hatırlatıcı', icon: 'g-diger', color: '#64748b', lead: 3, rep: Y(1), auto: false, emoji: '🔔', time: true, place: true,
                    who: 'Başlık', ph: 'ör. Bitkileri sula' },
@@ -374,7 +381,7 @@
       const c = catById(S.view.cat);
       if (c.id === 'arac') {
         if (S.view.vehicle !== 'all' && !vehicleById(S.view.vehicle)) S.view.vehicle = 'all';
-        html += vehicleBarHTML();
+        if (S.data.vehicles.length) html += vehicleBarHTML();
         const v = vehicleById(S.view.vehicle);
         if (v) html += vinfoHTML(v);
       }
@@ -437,7 +444,7 @@
       <div class="cat-grid quick-gen">${quickHTML()}</div>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px">
         ${S.sync.state === 'signedout' ? `<button class="btn" data-act="sign-in">${icon('i-google')}Google Drive’a bağlan</button>` : ''}
-        <button class="btn" data-act="add-vehicle">${icon('i-car')}Araç ekle</button>
+        <button class="btn primary" data-act="new">${icon('i-plus')}Yeni hatırlatıcı</button>
         <button class="btn" data-act="import-json">${icon('i-upload')}Yedekten yükle</button>
       </div></div>`;
   }
@@ -468,7 +475,7 @@
       <div class="grow"><div class="ch-name">${esc(c.name)}${c.builtin ? '' : ' <span class="mini-tag" style="--cc:var(--muted)">Senin kategorin</span>'}</div><div class="muted">${parts.filter(Boolean).join(' · ')}</div></div>
       ${c.id === 'arac' ? `<button class="btn sm" data-act="expenses">${icon('i-chart')}<span class="lbl">Giderler</span></button>` : ''}
       ${c.builtin ? '' : `<button class="btn sm ghost icon" data-act="edit-cat" data-id="${esc(c.id)}" title="Kategoriyi düzenle">${icon('i-edit')}</button>`}
-      <button class="btn sm primary" data-act="new" data-cat="${esc(c.id)}">${icon('i-plus')}<span class="lbl">Ekle</span></button>
+      <button class="btn sm primary cat-add" data-act="new" data-cat="${esc(c.id)}">${icon('i-plus')}<span>Yeni hatırlatıcı</span></button>
     </div>`;
   }
   function pastHeadHTML(list) {
@@ -490,8 +497,7 @@
     return `<div class="vehicle-bar">
       ${S.data.vehicles.length > 1 ? chip('all', 'Tüm araçlar', '', '') : ''}
       ${S.data.vehicles.map(v => chip(v.id, v.name, v.plate, v.color)).join('')}
-      <button class="chip add" data-act="add-vehicle">${icon('i-plus')}Araç ekle</button>
-      ${S.data.vehicles.length ? `<button class="chip add" data-act="vehicles" title="Araçları yönet">${icon('i-gear')}Yönet</button>` : ''}
+      <button class="chip add" data-act="vehicles" title="Araç ekle, düzenle, sil">${icon('i-gear')}Araçlar</button>
     </div>`;
   }
 
@@ -773,9 +779,11 @@
     let catTouched = category !== TYPES[it.cat].group;
     let group = TYPES[it.cat].group;
     const v0 = vehicleById(it.vehicleId);
+    // Bir kategoriden açıldıysa ya da düzenleniyorsa yalnızca o kategorinin türleri görünür; diğerleri “Türü değiştir” ile açılır
+    let locked = !isNew || !!GROUPS[ctx];
     const body = `
       <div class="type-pick">
-        <div class="lbl-sm">Ne hatırlatılsın?</div>
+        <div class="type-head"><div class="lbl-sm" id="f-pick-lbl">Ne hatırlatılsın?</div><button type="button" class="link-btn hidden" id="f-change">${icon('i-edit')}Türü değiştir</button></div>
         <div class="type-groups" id="f-groups">${Object.entries(GROUPS).map(([g, c]) => `<button type="button" class="chip sm" data-g="${g}" style="--c:${c.color}">${icon(c.icon)}${esc(c.name)}</button>`).join('')}</div>
         <div class="cat-grid" id="f-types"></div>
       </div>
@@ -783,7 +791,6 @@
       <div class="hint muted form-hint" id="f-hint"></div>
       <form class="form" id="f-form" autocomplete="off">
         <div class="field"><label id="l-title">Başlık</label><input type="text" id="f-title" value="${esc(it.title)}" enterkeyhint="next"></div>
-        <div class="field"><label>Kategori</label><select id="f-cat"></select></div>
         <div class="field car-only"><label>Araç</label><select id="f-vehicle"></select></div>
         <div class="field car-only"><label id="l-start">Başlangıç tarihi</label><input type="date" id="f-start" value="${esc(it.start)}"></div>
         <div class="field"><label id="l-date">Tarih</label><input type="date" id="f-date" value="${esc(it.date)}"><span class="hint" id="h-date"></span></div>
@@ -813,8 +820,9 @@
         <div class="field km-only"><label>Yapıldığı kilometre</label><div class="input-suffix"><input type="number" min="0" id="f-skm" value="${esc(it.startKm)}" placeholder="${esc(v0?.km ?? '')}"><span>km</span></div></div>
         <div class="field tire-only"><label>DOT (hafta + yıl)</label><input type="text" id="f-dot" maxlength="4" value="${esc(it.dot)}" placeholder="ör. 2423"><span class="hint" id="h-dot"></span></div>
         <div class="field tire-only"><label>&nbsp;</label><button type="button" class="btn" id="f-dotcalc">DOT + 6 yıl → son tarih</button></div>
-        <div class="field car-only"><label id="l-detail">Açıklama / firma</label><input type="text" id="f-detail" value="${esc(it.detail)}"></div>
-        <div class="field full place-only"><label>Yer / adres <span class="muted">(isteğe bağlı)</span></label><input type="text" id="f-place" value="${esc(it.place)}" placeholder="ör. Kuğulu Park Düğün Salonu"></div>
+        <div class="field det-only"><label><span id="l-detail">Açıklama / firma</span> <span class="muted">(isteğe bağlı)</span></label><input type="text" id="f-detail" value="${esc(it.detail)}"></div>
+        <div class="field full place-only"><label><span id="l-place">Yer / adres</span> <span class="muted">(isteğe bağlı)</span></label><input type="text" id="f-place" value="${esc(it.place)}"></div>
+        <div class="field"><label>Kategori</label><select id="f-cat"></select></div>
         <div class="field full"><label>Not <span class="muted">(isteğe bağlı)</span></label><textarea id="f-notes" rows="2" placeholder="ör. Hediye fikri, getirilecekler…">${esc(it.notes)}</textarea></div>
       </form>`;
     const foot = `${isNew ? '' : `<button class="btn danger left" id="f-del">${icon('i-trash')}Sil</button>`}
@@ -835,14 +843,22 @@
           g('f-vehicle').value = vehicleById(sel) ? sel : (vs[0]?.id || '');
         };
         const drawTypes = () => {
-          g('f-types').innerHTML = typesOf(group).map(([k, t]) => `<button type="button" class="cat-opt ${k === it.cat ? 'active' : ''}" data-type="${k}" style="--cc:${t.color}">${icon(t.icon)}<span>${esc(t.name)}</span></button>`).join('');
+          const types = typesOf(group);
+          g('f-types').innerHTML = types.map(([k, t]) => `<button type="button" class="cat-opt ${k === it.cat ? 'active' : ''}" data-type="${k}" style="--cc:${t.color}">${icon(t.icon)}<span>${esc(t.name)}</span></button>`).join('');
           $$('#f-groups [data-g]', ov).forEach(b => b.classList.toggle('active', b.dataset.g === group));
+          // Tek türlü kategoride (Döngü Takibi, Diğer) tür ızgarası gereksiz
+          const single = types.length < 2 && TYPES[it.cat].group === group;
+          g('f-types').classList.toggle('hidden', single);
+          g('f-groups').classList.toggle('hidden', locked);
+          g('f-change').classList.toggle('hidden', !locked);
+          const ty = TYPES[it.cat];
+          g('f-pick-lbl').innerHTML = locked && single ? `<span class="cur-type" style="--cc:${ty.color}">${icon(ty.icon)}${esc(ty.name)}</span>` : locked ? esc(GROUPS[group].name) : 'Ne hatırlatılsın?';
         };
         const readRep = () => ({ n: clamp(Math.round(+g('f-rn').value || 1), 1, 999), u: UNIT[g('f-ru').value] ? g('f-ru').value : 'y' });
         const kmShown = () => !$('.km-only', ov).classList.contains('hidden');
         const readCycle = () => clamp(Math.round(+g('f-clen').value || 28), CYC_MIN, CYC_MAX);
         const probe = () => TYPES[it.cat].cycle ? { ...it, date: g('f-date').value, auto: true, rule: '', rep: { n: readCycle(), u: 'd' }, vehicleId: '', periodKm: '', startKm: '' } : ({
-          ...it, date: g('f-date').value, auto: g('f-auto').checked, rep: TYPES[it.cat].mtv ? M(6) : readRep(),
+          ...it, date: g('f-date').value, auto: TYPES[it.cat].fixedRep || g('f-auto').checked, rep: TYPES[it.cat].mtv ? M(6) : TYPES[it.cat].fixedRep ? Y(1) : readRep(),
           vehicleId: TYPES[it.cat].car ? g('f-vehicle').value : '', start: g('f-start').value,
           periodKm: kmShown() ? num(g('f-pkm').value) ?? '' : '', startKm: kmShown() ? num(g('f-skm').value) ?? '' : '',
         });
@@ -879,20 +895,24 @@
           g('f-hint').textContent = ty.hint || ''; g('f-hint').style.display = ty.hint ? '' : 'none';
           g('l-title').textContent = ty.who || 'Başlık'; g('f-title').placeholder = ty.ph || ty.name;
           g('f-lead').placeholder = ty.lead;
+          g('l-place').textContent = ty.placeLbl || 'Yer / adres'; g('f-place').placeholder = ty.placePh || '';
+          g('f-notes').placeholder = ty.notePh || (ty.car ? 'ör. Fiyat teklifleri, servis notları…' : 'ör. Ayrıntılar, yapılacaklar…');
+          g('f-detail').placeholder = ty.det ? ty.det[1] : '';
           const show = (sel, on) => $$(sel, ov).forEach(e => e.classList.toggle('hidden', !on));
           show('.car-only', ty.car);
+          show('.det-only', ty.car || !!ty.det || !!g('f-detail').value.trim());
           show('.time-only', !ty.cycle && (ty.time || !!g('f-time').value));
           show('.place-only', !ty.cycle && (ty.place || !!g('f-place').value));
           show('.cost-only', ty.car || ty.cost || +g('f-cost').value > 0);
           show('.km-only', ty.usesKm || +g('f-pkm').value > 0);
           show('.tire-only', ty.tire);
           show('.cycle-only', ty.cycle);
-          show('.repeat-box:not(.cycle-only)', !ty.cycle);
+          show('.repeat-box:not(.cycle-only)', !ty.cycle && !ty.fixedRep);
           g('l-lead').textContent = ty.cycle ? 'Adetten kaç gün önce uyarılsın?' : 'Kaç gün önce uyarılsın?';
           g('f-presets').classList.toggle('hidden', !ty.presets);
           g('l-start').textContent = ty.usesKm ? 'Bakımın yapıldığı tarih' : ty.tire ? 'Takılma / alım tarihi' : ty.mtv ? 'Dönem başlangıcı' : 'Başlangıç tarihi';
           g('l-date').textContent = ty.dateLbl || (ty.usesKm ? 'Sonraki bakım tarihi' : ty.tire ? 'Değişim / son kullanım tarihi' : ty.mtv ? 'Taksit son ödeme günü' : ty.car ? 'Bitiş / son tarih' : 'Tarih');
-          g('l-detail').textContent = (it.cat === 'trafik' || it.cat === 'kasko') ? 'Sigorta şirketi / poliçe no' : ty.tire ? 'Marka / ebat' : ty.usesKm ? 'Servis / yapılan işlemler' : 'Açıklama / firma';
+          g('l-detail').textContent = ty.det ? ty.det[0] : (it.cat === 'trafik' || it.cat === 'kasko') ? 'Sigorta şirketi / poliçe no' : ty.tire ? 'Marka / ebat' : ty.usesKm ? 'Servis / yapılan işlemler' : ty.car ? 'Açıklama / firma' : 'Açıklama';
           if (!catTouched) { category = ty.group; g('f-cat').value = category; }
           if (!initial) {
             it.rule = ''; delete it.anchor;
@@ -911,7 +931,12 @@
         fillCats(); fillVehicles(it.vehicleId || defaultVehicle());
         applyType(true);
 
-        g('f-groups').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; group = b.dataset.g; drawTypes(); });
+        // Kategori değişince o kategorinin ilk türü seçilir: önceki türün alanları (ör. döngü soruları) ekranda kalmaz
+        g('f-groups').addEventListener('click', e => {
+          const b = e.target.closest('[data-g]'); if (!b || b.dataset.g === group) return;
+          it.cat = firstTypeOf(b.dataset.g); applyType(false);
+        });
+        g('f-change').addEventListener('click', () => { locked = false; drawTypes(); });
         g('f-types').addEventListener('click', e => { const b = e.target.closest('[data-type]'); if (!b) return; it.cat = b.dataset.type; applyType(false); g('f-title').focus(); });
         g('f-cat').addEventListener('change', async () => {
           if (g('f-cat').value !== '__new') { category = g('f-cat').value; catTouched = true; return; }
@@ -978,13 +1003,13 @@
             place: $('.place-only', ov).classList.contains('hidden') ? '' : g('f-place').value.trim(),
             notes: g('f-notes').value.trim(),
             leadDays: num(g('f-lead').value) ?? '',
-            auto: g('f-auto').checked,
-            rep: ty.mtv ? M(6) : readRep(),
+            auto: ty.fixedRep || g('f-auto').checked,
+            rep: ty.mtv ? M(6) : ty.fixedRep ? Y(1) : readRep(),
             rule: it.rule || '',
             vehicleId: ty.car ? g('f-vehicle').value : '',
             start: ty.car ? g('f-start').value : '',
             cost: $('.cost-only', ov).classList.contains('hidden') ? '' : num(g('f-cost').value) ?? '',
-            detail: ty.car ? g('f-detail').value.trim() : '',
+            detail: $('.det-only', ov).classList.contains('hidden') ? '' : g('f-detail').value.trim(),
             dot: ty.tire ? g('f-dot').value.trim() : '',
             periodKm: kmShown() ? num(g('f-pkm').value) ?? '' : '',
             startKm: kmShown() ? num(g('f-skm').value) ?? '' : '',

@@ -115,7 +115,7 @@
 
 /* ---------- Temel ---------- */
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; height: 100%; overflow-x: hidden; overflow-x: clip; }
 body {
   font-family: var(--font);
   font-size: 14px;
@@ -240,7 +240,8 @@ main { max-width: 1320px; margin: 0 auto; padding: 22px 28px 60px; }
 .seg button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 
 /* ---------- Kartlar ---------- */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+.grid > .card { min-width: 0; }
 .card {
   position: relative;
   display: flex; flex-direction: column; gap: 14px;
@@ -512,6 +513,13 @@ footer .ig-damga:hover { background: color-mix(in srgb, var(--accent) 88%, #fff)
 /* Tür seçici */
 .type-pick { margin-bottom: 12px; }
 .lbl-sm { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+.type-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.type-head .lbl-sm { margin: 0; }
+.cur-type { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; color: var(--text); }
+.cur-type svg { width: 18px; height: 18px; color: var(--cc); }
+.link-btn { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; padding: 4px 2px; color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.link-btn svg { width: 14px; height: 14px; }
+.link-btn:hover { text-decoration: underline; }
 .type-groups { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .type-groups .chip svg.i { width: 15px; height: 15px; color: var(--c); }
 .type-groups .chip.active svg.i { color: inherit; }
@@ -568,12 +576,22 @@ footer .ig-damga:hover { background: color-mix(in srgb, var(--accent) 88%, #fff)
   .tabs button { justify-content: center; height: 36px; padding: 0 6px; font-size: 13.5px; }
   .tabs .lg { display: none; }
   .tabs .sm { display: inline; }
-  .cat-cards { display: flex; overflow-x: auto; margin: 0 -12px 14px; padding: 2px 12px 4px; scrollbar-width: none; }
-  .cat-cards::-webkit-scrollbar { display: none; }
-  .cat-card { flex: none; width: 168px; }
+  /* Kategoriler: yana kaydırma yerine tek bakışta görünen kompakt ızgara */
+  .cat-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+  .cat-card { flex-direction: column; justify-content: flex-start; gap: 4px; padding: 8px 2px 7px; border-radius: 12px; text-align: center; min-width: 0; }
+  .cat-card:hover { transform: none; }
+  .cat-card .cat-icon { width: 30px; height: 30px; border-radius: 9px; }
+  .cat-card .cat-icon svg { width: 16px; height: 16px; }
+  .cat-card .cc-txt { justify-items: center; width: 100%; }
+  .cat-card .cc-txt b { font-size: 10.5px; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .cat-card .cc-txt small { font-size: 10px; }
+  .cat-card.add .cc-txt small { display: none; }
+  .cat-card .badge { top: 3px; right: 3px; }
+  .cat-card.active { box-shadow: 0 0 0 2px color-mix(in srgb, var(--cc) 25%, transparent); }
   .cat-head { padding: 12px; gap: 10px; flex-wrap: wrap; }
   .cat-head .lbl { display: none; }
   .cat-head .btn.sm { width: 36px; height: 36px; padding: 0; }
+  .cat-head .btn.sm.cat-add { width: auto; padding: 0 12px; }
   .icon-pick { grid-template-columns: repeat(6, 1fr); }
 
   main { padding: 14px 12px calc(40px + env(safe-area-inset-bottom)); }
@@ -641,6 +659,7 @@ footer .ig-damga:hover { background: color-mix(in srgb, var(--accent) 88%, #fff)
   .toast { max-width: none; }
 }
 @media (max-width: 400px) { .cat-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 340px) { .cat-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 340px) { .brand-name { display: none; } }
 @media (hover: none) { .card:hover { transform: none; box-shadow: var(--shadow); border-color: var(--border); } }
 .grid.no-anim .card { animation: none; }

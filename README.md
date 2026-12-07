@@ -3,9 +3,10 @@
 Hatırlanması gereken tüm günleri tek ekranda toplayan kişisel hatırlatıcı (eski adı **TakeCar-e**). Doğum günü, yıldönümü, davet, randevu, ilaç/aşı, ödeme, abonelik, belge ve aracın MTV, muayene, sigorta, kasko, bakım, lastik tarihleri aynı listede; geri sayım, Google Takvim desteği ve araç gider raporu var. Berkay Çelik tarafından geliştirilmiştir.
 
 Üst menü: **Aktif Hatırlatıcılar** · **Kategoriler** · **Geçmiş**
-- **Otomatik tekrar (döngü):** her oluşturma penceresinde bir anahtar. Açıksa tarih geçince sayaç kendiliğinden baştan başlar (her gün / hafta / ay / yıl ya da “her 3 ayda bir” gibi özel aralık). Kartlarda yeşil LED = döngü açık, gri LED = kapalı; LED'e tıklayınca değişir.
-- **Geçmiş:** döngüsü kapalı ve tarihi geçmiş hatırlatıcılar. Döngüyü açınca ya da yeni tarih verince yeniden aktif olur.
-- **Kategoriler:** hazır kategoriler (Araç, Özel Günler, Etkinlik & Randevu, Sağlık, Ödemeler, Belgeler, Diğer) ve kullanıcının açtığı kategoriler (ad, renk, simge). Seçilen kategorinin hatırlatıcıları listelenir. Araç kategorisinde araç seçici, km güncelleme ve giderler de burada.
+- **Otomatik tekrar:** her oluşturma penceresinde bir anahtar. Açıksa tarih geçince sayaç kendiliğinden baştan başlar (her gün / hafta / ay / yıl ya da “her 3 ayda bir” gibi özel aralık). Kartlarda yeşil LED = tekrar açık, gri LED = kapalı; LED'e tıklayınca değişir.
+- **Geçmiş:** tekrarı kapalı ve tarihi geçmiş hatırlatıcılar. Tekrarı açınca ya da yeni tarih verince yeniden aktif olur.
+- **Kategoriler:** hazır kategoriler (Araç, Özel Günler, Etkinlik & Randevu, Sağlık, Döngü Takibi, Ödemeler, Belgeler, Diğer) ve kullanıcının açtığı kategoriler (ad, renk, simge). Seçilen kategorinin hatırlatıcıları listelenir. Araç kategorisinde araç seçici, km güncelleme ve giderler de burada.
+- **Döngü Takibi (adet döngüsü):** son adetin başladığı gün, ortalama döngü ve adet süresiyle sonraki adet, yumurtlama ve doğurgan dönem tahmin edilir. Kartta “Başladı” ile yeni başlangıç kaydedilir; en az 3 kayıttan sonra döngü süresi ortalamadan öğrenilir. Adet geçmişi menüden görülür.
 - **Tür ve kategori ayrı:** tür (doğum günü, kasko, abonelik…) formu ve varsayılanları belirler; kategori etikettir, istenen kategoriye taşınabilir.
 
 Tek sayfalık bir web uygulaması (PWA). Google Drive'a bağlayınca bütün cihazlar aynı verileri görür; internet yokken de çalışır.
@@ -32,7 +33,7 @@ Uygulamanın sunucusu yoktur: her kullanıcının verisi **kendi Google Drive'ı
 Kişisel veri dosyaları (`takecare*.json`, `memora-yedek-*.json`) repoya girmez (`.gitignore`).
 
 ## Veri modeli (sürüm 3)
-Her hatırlatıcı tek tiptir: `cat` (tür), `category` (boşsa türün kategorisi), `date`, `auto` (döngü), `rep` (`{n, u}`: u = d/w/m/y), `rule` (Anneler Günü gibi “ayın n. pazarı”), araç türlerinde `vehicleId`, `start`, `cost`, `history`, `periodKm`/`startKm`. Tekrarlar her seferinde ilk tarihten hesaplanır (31 Ocak + 6 ay = 31 Temmuz, kayma olmaz). TakeCar-e verisi (araç kayıtlarında `due`/`periodMonths`, hatırlatıcılarda `repeatMonths`) açılışta kendiliğinden ve her cihazda aynı biçimde dönüştürülür. Kullanıcı kategorileri `categories` dizisinde, senkronla birlikte taşınır.
+Her hatırlatıcı tek tiptir: `cat` (tür), `category` (boşsa türün kategorisi), `date`, `auto` (otomatik tekrar), `rep` (`{n, u}`: u = d/w/m/y), `rule` (Anneler Günü gibi “ayın n. pazarı”), araç türlerinde `vehicleId`, `start`, `cost`, `history`, `periodKm`/`startKm`. Tekrarlar her seferinde ilk tarihten hesaplanır (31 Ocak + 6 ay = 31 Temmuz, kayma olmaz). TakeCar-e verisi (araç kayıtlarında `due`/`periodMonths`, hatırlatıcılarda `repeatMonths`) açılışta kendiliğinden ve her cihazda aynı biçimde dönüştürülür. Kullanıcı kategorileri `categories` dizisinde, senkronla birlikte taşınır.
 
 ---
 

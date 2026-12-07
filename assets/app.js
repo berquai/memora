@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'Memora', version: '3.0.0', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'Memora', version: '3.1.0', author: 'Berkay Çelik', year: 2026 };
   // Yerel depo anahtarları eski (TakeCar-e) adlarıyla kalır: aynı tarayıcıdaki veriler kaybolmasın
   const LS_KEY = 'takecare.data';
   const CFG = window.MEMORA_CONFIG || {};
@@ -21,6 +21,7 @@
     ozel:     { name: 'Özel Günler',         icon: 'g-dogum',   color: '#ec4899' },
     etkinlik: { name: 'Etkinlik & Randevu',  icon: 'g-davet',   color: '#7c5cff' },
     saglik:   { name: 'Sağlık',              icon: 'g-saglik',  color: '#10b981' },
+    dongu:    { name: 'Döngü Takibi',        icon: 'g-dongu',   color: '#e8557a' },
     odeme:    { name: 'Ödemeler',            icon: 'g-odeme',   color: '#14b8a6' },
     belge:    { name: 'Belgeler',            icon: 'i-file',    color: '#6366f1' },
     diger:    { name: 'Diğer',               icon: 'g-diger',   color: '#64748b' },
@@ -29,9 +30,9 @@
   const CAT_ICONS = ['i-tag', 'g-ozel', 'g-yildonumu', 'c-ev', 'c-is', 'c-okul', 'c-hediye', 'c-ucak', 'c-yaprak', 'c-spor', 'i-pin', 'g-diger'];
 
   const Y = n => ({ n, u: 'y' }), M = n => ({ n, u: 'm' });
-  /* rep: varsayılan tekrar aralığı, auto: otomatik tekrar (döngü) varsayılan açık mı.
+  /* rep: varsayılan tekrar aralığı, auto: otomatik tekrar varsayılan açık mı.
    * car: araç seçilir, tutar / gider raporu / dönem yenileme. req: başlık zorunlu. who/ph: başlık etiketi ve örneği.
-   * time/place: saat ve yer alanları. nth: yıllık döngüde kaçıncı yıl olduğu. */
+   * time/place: saat ve yer alanları. nth: yıllık tekrarda kaçıncı yıl olduğu. */
   const TYPES = {
     mtv:        { group: 'arac', car: true, name: 'Motorlu Taşıt Vergisi', short: 'MTV', icon: 'c-mtv', color: '#7c5cff', lead: 15, rep: M(6), auto: true, mtv: true,
                   hint: 'MTV her yıl iki taksitte ödenir: 1. taksit Ocak, 2. taksit Temmuz sonuna kadar. Tarih otomatik hesaplanır.' },
@@ -69,6 +70,9 @@
                    who: 'Randevu', ph: 'ör. Diş hekimi kontrolü' },
     g_ilac:      { group: 'saglik', req: true, name: 'İlaç / Aşı', short: 'İlaç / aşı', icon: 'c-ilkyardim', color: '#0ea5e9', lead: 3, rep: M(1), auto: true, emoji: '💊',
                    who: 'Ne?', ph: 'ör. Grip aşısı, reçete yenileme' },
+    adet:        { group: 'dongu', name: 'Adet Döngüsü', short: 'Adet döngüsü', icon: 'g-dongu', color: '#e8557a', lead: 2, rep: { n: 28, u: 'd' }, auto: true, emoji: '🌸', cycle: true,
+                   who: 'Başlık', ph: 'Adet döngüm', blankDate: true, dateLbl: 'Son adetin başladığı gün',
+                   hint: 'Son adetinin başladığı günü, ortalama döngü ve adet süreni gir; sonraki adet, yumurtlama ve doğurgan dönem tahmin edilir. Adetin başladığında kartta “Başladı”ya dokun: ortalama döngü kayıtlı adetlerinden kendiliğinden hesaplanır. Tahminler yalnızca bilgi amaçlıdır; tıbbi tavsiye ya da doğum kontrol yöntemi yerine geçmez.' },
     g_odeme:     { group: 'odeme', req: true, name: 'Ödeme / Fatura', short: 'Ödeme', icon: 'g-odeme', color: '#14b8a6', lead: 3, rep: M(1), auto: true, emoji: '💳', cost: true,
                    who: 'Ne ödemesi?', ph: 'ör. İnternet faturası', dateLbl: 'Son ödeme günü' },
     g_abonelik:  { group: 'odeme', req: true, name: 'Abonelik', short: 'Abonelik', icon: 'i-refresh', color: '#0891b2', lead: 3, rep: M(1), auto: true, emoji: '🔁', cost: true,
@@ -157,7 +161,7 @@
     const first = new Date(y, m - 1, 1);
     return new Date(y, m - 1, 1 + ((dow - first.getDay() + 7) % 7) + (n - 1) * 7);
   }
-  /** from tarihinden (dahil) sonraki ilk tekrar; step = kaç tekrar ileri/geri. Döngü kapalıysa tarihin kendisi. */
+  /** from tarihinden (dahil) sonraki ilk tekrar; step = kaç tekrar ileri/geri. Tekrar kapalıysa tarihin kendisi. */
   function occurrence(it, from, step = 0) {
     const loop = isLoop(it);
     if (loop && it.rule) {
@@ -241,6 +245,7 @@
     if (ty.car) it.date = computeNext(type, t, it.rep);
     else if (!ty.blankDate) it.date = t;
     if (ty.usesKm) it.startKm = vehicleById(it.vehicleId)?.km || '';
+    if (ty.cycle) it.cycle = { dur: 5, fert: true, avg: true };
     return it;
   }
 
@@ -264,6 +269,9 @@
     const lead = num(it.leadDays) ?? ty.lead;
     const loop = isLoop(it);
     let due = occurrence(it, t), byKm = false, km = null;
+    // Adet döngüsü: bugün kaydedilen başlangıçtan sonra sayaç bir sonraki adete geçer; tahmin edilen gün bugünse "bugün" kalır
+    const cy = ty.cycle ? cycleInfo(it) : null;
+    if (cy && !cy.future) due = (diffDays(cy.cur, t) === 0 && toISO(cy.cur) !== it.date) ? t : cy.next;
     const v = vehicleById(it.vehicleId);
     if (+it.periodKm > 0 && num(it.startKm) != null && v) {
       const cur = +v.km || 0;
@@ -281,7 +289,7 @@
     const past = days < 0 && !kmOver;
     const dangerDays = Math.min(ty.car ? 7 : 2, lead);
     const status = past ? 'past' : kmOver || days <= dangerDays ? 'danger' : days <= lead ? 'warn' : 'ok';
-    const prev = loop ? occurrence(it, t, -1) : null;
+    const prev = cy && !cy.future && due > t ? cy.cur : loop ? occurrence(it, t, -1) : null;
     const start = prev || parseISO(it.start) || parseISO((it.createdAt || '').slice(0, 10));
     let total = start ? diffDays(due, start) : 365;
     if (total <= 0) total = Math.max(days, 1);
@@ -289,10 +297,36 @@
     const nth = ty.nth && loop && !it.rule && it.rep?.u === 'y' && +it.rep.n === 1 && anchor ? due.getFullYear() - anchor.getFullYear() : 0;
     return { due, days, status, pct: past || kmOver ? 0 : clamp(days / total, 0, 1), start, lead, past, loop, nth, km, byKm, kmOver };
   }
+  /* ---- Adet döngüsü: date = son adetin başladığı gün, rep.n = ortalama döngü (gün), cycle.dur = adet süresi ---- */
+  const CYC_MIN = 18, CYC_MAX = 60;
+  function cycleInfo(it) {
+    const t = today(), c = it.cycle || {};
+    const len = clamp(+it.rep?.n || 28, CYC_MIN, CYC_MAX), dur = clamp(+c.dur || 5, 1, 15);
+    const base = parseISO(it.date); if (!base) return null;
+    let cur = base;
+    if (base <= t) { const k = Math.floor(diffDays(t, base) / len); cur = addDays(base, k * len); }
+    const day = diffDays(t, cur) + 1;
+    const next = addDays(cur, len);
+    let ov = addDays(next, -14);
+    if (diffDays(t, ov) > 1) ov = addDays(ov, len);
+    const fs = addDays(ov, -5), fe = addDays(ov, 1);
+    const fert = c.fert !== false;
+    return { len, dur, cur, day, next, ov, fs, fe, fert, future: base > t, logged: toISO(cur) === it.date,
+      inPeriod: base <= t && day <= dur, inFertile: fert && t >= fs && t <= fe };
+  }
+  /** Kayıtlı adet başlangıçlarından ortalama döngü (son 6 aralık; makul olmayanlar atlanır). */
+  function cycleAvg(it) {
+    const starts = [...(it.history || []).map(h => h.start), it.date].filter(parseISO).sort();
+    const gaps = [];
+    for (let i = 1; i < starts.length; i++) { const g = diffDays(parseISO(starts[i]), parseISO(starts[i - 1])); if (g >= CYC_MIN && g <= CYC_MAX) gaps.push(g); }
+    const use = gaps.slice(-6);
+    return use.length >= 2 ? Math.round(use.reduce((a, b) => a + b, 0) / use.length) : null;
+  }
   const nthText = (it, ev) => ev.nth > 0 ? (typeOf(it).nth === 'yaş' ? `${ev.nth} yaşına giriyor` : `${ev.nth}. yıl`) : '';
   const sortKey = ev => ev.kmOver ? -1e6 : (ev.days ?? 1e9);
   function loopText(it) {
     const ty = typeOf(it);
+    if (ty.cycle) return `${clamp(+it.rep?.n || 28, CYC_MIN, CYC_MAX)} günlük döngü`;
     let t = !isLoop(it) ? 'Tek seferlik' : it.rule ? 'Her yıl' : ty.mtv ? 'Ocak / Temmuz' : repText(it.rep);
     if (+it.periodKm > 0) t += ` · ${fmtNum(it.periodKm)} km`;
     return t;
@@ -393,13 +427,13 @@
     return '';
   }
 
-  const QUICK = ['g_dogum', 'g_yildonumu', 'g_davet', 'g_saglik', 'g_odeme', 'g_abonelik', 'b_belge', 'muayene', 'trafik', 'g_diger'];
+  const QUICK = ['g_dogum', 'g_yildonumu', 'g_davet', 'g_saglik', 'adet', 'g_odeme', 'g_abonelik', 'b_belge', 'muayene', 'trafik', 'g_diger'];
   const quickHTML = () => QUICK.map(k => { const t = TYPES[k]; return `<button class="cat-opt" data-act="new" data-type="${k}" style="--cc:${t.color}">${icon(t.icon)}<span>${esc(t.name)}</span></button>`; }).join('');
   function welcomeHTML() {
     return `<div class="empty">
       <img class="big-logo" src="assets/icon.svg?v=4" alt="">
       <h2>Memora’ya hoş geldin</h2>
-      <p>Doğum günleri, yıldönümleri, randevular, ödemeler, belgeler ve aracının muayene, sigorta, bakım tarihleri… Hepsi tek yerde, geri sayımla. Sürekli tekrar edenler döngüde kendiliğinden yenilenir.</p>
+      <p>Doğum günleri, yıldönümleri, randevular, ödemeler, belgeler ve aracının muayene, sigorta, bakım tarihleri… Hepsi tek yerde, geri sayımla. Sürekli tekrar edenler kendiliğinden yenilenir.</p>
       <div class="cat-grid quick-gen">${quickHTML()}</div>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px">
         ${S.sync.state === 'signedout' ? `<button class="btn" data-act="sign-in">${icon('i-google')}Google Drive’a bağlan</button>` : ''}
@@ -440,7 +474,7 @@
   function pastHeadHTML(list) {
     return `<div class="cat-head past-head">
       <span class="cat-icon" style="--cc:var(--muted)">${icon('i-history')}</span>
-      <div class="grow"><div class="ch-name">Geçmiş</div><div class="muted">Süresi dolmuş, tekrar etmeyen hatırlatıcılar. Döngüyü açar ya da yeni bir tarih verirsen yeniden aktif olur.</div></div>
+      <div class="grow"><div class="ch-name">Geçmiş</div><div class="muted">Süresi dolmuş, tekrar etmeyen hatırlatıcılar. Tekrarı açar ya da yeni bir tarih verirsen yeniden aktif olur.</div></div>
       ${list.length ? `<button class="btn sm danger" data-act="clear-past">${icon('i-trash')}<span class="lbl">Geçmişi temizle</span></button>` : ''}
     </div>`;
   }
@@ -489,7 +523,7 @@
     const sub = [ty.short || ty.name, nthText(it, ev), v ? v.name + (v.plate ? ' · ' + v.plate : '') : '', fmtDate(ev.due) + (it.time ? ' · ' + it.time : '') + (ev.byKm ? ' (km tahmini)' : ''), it.place].filter(Boolean).map(esc).join(' · ');
     return `<section class="hero st-${ev.status}">
       <div style="position:relative;z-index:1">
-        <div class="hero-label"><span class="pulse"></span>Sıradaki${ev.loop ? ` <span class="loop-led on static" title="Döngü açık">Döngü</span>` : ''}</div>
+        <div class="hero-label"><span class="pulse"></span>Sıradaki${ev.loop && !ty.cycle ? ` <span class="loop-led on static" title="Otomatik tekrar açık">Tekrar</span>` : ''}</div>
         <div class="hero-title">${esc(it.title || ty.name)}</div>
         <div class="hero-sub">${sub}</div>
         ${right}
@@ -519,7 +553,7 @@
       ${mod === 'past' ? '' : `<div class="seg">
         <button class="${f === 'all' ? 'active' : ''}" data-act="filter" data-v="all">Tümü (${list.length})</button>
         <button class="${f === 'soon' ? 'active' : ''}" data-act="filter" data-v="soon">Yaklaşan (${soon})</button>
-        <button class="${f === 'loop' ? 'active' : ''}" data-act="filter" data-v="loop">Döngüde (${loops})</button>
+        <button class="${f === 'loop' ? 'active' : ''}" data-act="filter" data-v="loop">Tekrarlanan (${loops})</button>
       </div>`}
       ${mod === 'active' ? `<div class="seg seg-sort">
         <button class="${s === 'date' ? 'active' : ''}" data-act="sort" data-v="date">Tarihe göre</button>
@@ -563,7 +597,7 @@
   const RING_C = 238.76;
   const ringHTML = (ev, n, unit) => `<div class="ring"><svg viewBox="0 0 92 92"><circle class="track" cx="46" cy="46" r="38"/><circle class="bar" cx="46" cy="46" r="38" stroke-dasharray="${RING_C}" stroke-dashoffset="${(RING_C * (1 - ev.pct)).toFixed(2)}"/></svg>
           <div class="ring-center"><div><div class="ring-num">${n}</div><div class="ring-unit">${unit}</div></div></div></div>`;
-  const ledHTML = (it, ev) => `<button class="loop-led ${ev.loop ? 'on' : ''}" data-act="loop" data-id="${it.id}" title="${ev.loop ? 'Döngü açık: tarih geçince sayaç kendiliğinden baştan başlar. Kapatmak için tıkla.' : 'Döngü kapalı: tek seferlik. Açmak için tıkla.'}" aria-pressed="${ev.loop}">Döngü</button>`;
+  const ledHTML = (it, ev) => `<button class="loop-led ${ev.loop ? 'on' : ''}" data-act="loop" data-id="${it.id}" title="${ev.loop ? 'Otomatik tekrar açık: tarih geçince sayaç kendiliğinden baştan başlar. Kapatmak için tıkla.' : 'Otomatik tekrar kapalı: tek seferlik. Açmak için tıkla.'}" aria-pressed="${ev.loop}">Tekrar</button>`;
   function cardHTML({ it, ev }, idx) {
     const ty = typeOf(it), cat = catById(catOf(it)), v = vehicleById(it.vehicleId);
     let n, unit;
@@ -573,7 +607,11 @@
     else if (ev.days === 0) { n = ty.emoji || '0'; unit = 'bugün'; }
     else if (ev.days === 1) { n = '1'; unit = 'yarın'; }
     else { n = fmtNum(ev.days); unit = 'gün kaldı'; }
-    const rows = [['Tarih', ev.due ? fmtShort(ev.due) + (it.time ? ' · ' + esc(it.time) : '') + (ev.byKm ? ' <span class="muted" title="Kilometreye göre tahmin">(km)</span>' : '') : '—'], ['Tekrar', esc(loopText(it))]];
+    const cy = ty.cycle ? cycleInfo(it) : null;
+    const rows = cy ? [['Sonraki adet', ev.due ? fmtShort(ev.due) : '—'], ['Döngü', cy.future ? `${cy.len} gün` : `${cy.len} gün · ${cy.day}. gün`]]
+      : [['Tarih', ev.due ? fmtShort(ev.due) + (it.time ? ' · ' + esc(it.time) : '') + (ev.byKm ? ' <span class="muted" title="Kilometreye göre tahmin">(km)</span>' : '') : '—'], ['Tekrar', esc(loopText(it))]];
+    if (cy && cy.inPeriod) rows.push(['Durum', `${cy.logged ? 'Adet döneminde' : 'Tahmini adet dönemi'} · ${cy.day}. gün`]);
+    if (cy && cy.fert) rows.push(['Yumurtlama', '~' + fmtShort(cy.ov)], ['Doğurgan', `${fmtShort(cy.fs).slice(0, 5)} – ${fmtShort(cy.fe).slice(0, 5)}`]);
     const nt = nthText(it, ev); if (nt) rows.push([ty.nth === 'yaş' ? 'Yaş' : 'Yıl', esc(nt)]);
     if (it.place) rows.push(['Yer', esc(it.place)]);
     if (+it.cost > 0) rows.push(['Tutar', fmtMoney(it.cost)]);
@@ -582,7 +620,9 @@
     if (ev.km) kmHTML = `<div><div class="info-row" style="margin-bottom:5px"><span class="k">${fmtNum(Math.max(0, ev.km.used))} / ${fmtNum(it.periodKm)} km</span><span class="v">${ev.km.rem > 0 ? fmtNum(ev.km.rem) + ' km kaldı' : fmtNum(-ev.km.rem) + ' km aşıldı'}</span></div><div class="km-bar"><i style="width:${(ev.km.pct * 100).toFixed(1)}%"></i></div></div>`;
     const sub = it.title && it.title !== ty.name && (ty.short || ty.name) !== cat.name ? (ty.short || ty.name) : '';
     const note = it.detail || it.notes;
-    const main = ev.past
+    const main = cy ? `<button class="btn sm" data-act="cycle-start" data-id="${it.id}" title="Adetin başladığı günü kaydet">${icon('i-check')}Başladı</button>
+         <button class="btn sm ghost icon" data-act="edit" data-id="${it.id}" title="Düzenle">${icon('i-edit')}</button>`
+      : ev.past
       ? (ty.car ? `<button class="btn sm" data-act="renew" data-id="${it.id}" title="Yeni döneme geçir">${icon('i-refresh')}Yenile</button>` : `<button class="btn sm" data-act="edit" data-id="${it.id}" title="Yeni bir tarih ver">${icon('i-cal')}Yeniden planla</button>`)
       : `${ty.car ? `<button class="btn sm ghost" data-act="renew" data-id="${it.id}" title="Yeni döneme geçir (tutarı ve dönemi kaydet)">${icon('i-refresh')}Yenile</button>` : ''}<button class="btn sm ghost icon" data-act="cal" data-id="${it.id}" title="Google Takvim'e ekle" ${ev.due ? '' : 'disabled'}>${icon('i-cal')}</button>
          <button class="btn sm ghost icon" data-act="edit" data-id="${it.id}" title="Düzenle">${icon('i-edit')}</button>`;
@@ -593,13 +633,13 @@
           <div class="card-title">${esc(it.title || ty.name)}</div>
           <div class="card-meta">${v ? `<span class="mini-plate">${esc(vLabel(v))}</span>` : ''}<span class="mini-tag" style="--cc:${esc(cat.color)}">${esc(cat.name)}</span>${sub ? `<span>${esc(sub)}</span>` : ''}${note ? `<span class="note">${esc(note)}</span>` : ''}</div>
         </div>
-        <span class="status-pill">${statusText(ev)}</span>
+        <span class="status-pill">${cy && cy.inPeriod ? (cy.logged ? 'Adet döneminde' : 'Tahmini adet') : cy && cy.inFertile ? 'Doğurgan dönem' : statusText(ev)}</span>
       </div>
       <div class="card-body">${ringHTML(ev, n, unit)}
         <div class="card-info">${rows.map(([k, val]) => `<div class="info-row"><span class="k">${k}</span><span class="v">${val}</span></div>`).join('')}${kmHTML}</div>
       </div>
       <div class="card-actions">
-        ${ledHTML(it, ev)}
+        ${cy ? '' : ledHTML(it, ev)}
         <span class="grow"></span>
         ${main}
         <button class="btn sm ghost icon" data-act="menu" data-id="${it.id}" title="Diğer">${icon('i-dots')}</button>
@@ -692,8 +732,8 @@
     setTimeout(() => document.addEventListener('mousedown', menuOutside), 0);
   }
 
-  /* ================= Döngü (otomatik tekrar) ================= */
-  /** Döngüyü açar / kapatır. Kapatırken tarih sıradaki tekrara sabitlenir (doğum yılı gibi ilk tarih saklanır); açınca geri gelir. */
+  /* ================= Otomatik tekrar ================= */
+  /** Otomatik tekrarı açar / kapatır. Kapatırken tarih sıradaki tekrara sabitlenir (doğum yılı gibi ilk tarih saklanır); açınca geri gelir. */
   function setLoop(it, on) {
     const ty = typeOf(it);
     if (on) {
@@ -717,7 +757,7 @@
     save(); render();
     const restore = () => { const i = S.data.items.findIndex(x => x.id === id); if (i >= 0) { S.data.items[i] = before; save(); render(); } };
     const ev = evalItem(it);
-    toast(on ? `Döngü açık: ${loopText(it).toLocaleLowerCase('tr')} — tarih geçince sayaç baştan başlar` : ev.past ? 'Döngü kapandı; tarihi geçtiği için Geçmiş’e taşındı' : 'Döngü kapandı: tek seferlik, tarih geçince Geçmiş’e taşınır', { action: 'Geri al', onAction: restore });
+    toast(on ? `Tekrar açık: ${loopText(it).toLocaleLowerCase('tr')} — tarih geçince sayaç baştan başlar` : ev.past ? 'Tekrar kapandı; tarihi geçtiği için Geçmiş’e taşındı' : 'Tekrar kapandı: tek seferlik, tarih geçince Geçmiş’e taşınır', { action: 'Geri al', onAction: restore });
   }
 
   /* ================= Hatırlatıcı formu (tüm türler için tek pencere) ================= */
@@ -759,7 +799,15 @@
               <select id="f-ru">${Object.entries(UNIT).map(([u, x]) => `<option value="${u}" ${u === it.rep.u ? 'selected' : ''}>${x[1]} bir</option>`).join('')}</select></div>
           </div>
         </div>
-        <div class="field"><label>Kaç gün önce uyarılsın?</label><div class="input-suffix"><input type="number" min="0" inputmode="numeric" id="f-lead" value="${esc(it.leadDays)}"><span>gün</span></div></div>
+        <div class="field cycle-only"><label>Ortalama döngü süresi</label><div class="input-suffix"><input type="number" min="${CYC_MIN}" max="${CYC_MAX}" inputmode="numeric" id="f-clen" value="${esc(it.rep.u === 'd' ? it.rep.n : 28)}"><span>gün</span></div><span class="hint">Bir adetin başlangıcından sonrakinin başlangıcına kadar (çoğunlukla 21–35 gün).</span></div>
+        <div class="field cycle-only"><label>Adet süresi</label><div class="input-suffix"><input type="number" min="1" max="15" inputmode="numeric" id="f-cdur" value="${esc(it.cycle?.dur ?? 5)}"><span>gün</span></div><span class="hint">Kanamanın genelde kaç gün sürdüğü.</span></div>
+        <div class="field full cycle-only repeat-box"><div class="rep-head">
+            <label class="switch"><input type="checkbox" id="f-cfert" ${it.cycle?.fert === false ? '' : 'checked'}><i></i></label>
+            <div class="grow"><b>Yumurtlama ve doğurgan dönemi göster</b><div class="hint">Yumurtlama sonraki adetten ~14 gün önce tahmin edilir; doğurgan dönem onun 5 gün öncesinden 1 gün sonrasına kadardır.</div></div></div></div>
+        <div class="field full cycle-only repeat-box"><div class="rep-head">
+            <label class="switch"><input type="checkbox" id="f-cavg" ${it.cycle?.avg === false ? '' : 'checked'}><i></i></label>
+            <div class="grow"><b>Döngü süresini kayıtlarımdan öğren</b><div class="hint" id="h-cavg"></div></div></div></div>
+        <div class="field"><label id="l-lead">Kaç gün önce uyarılsın?</label><div class="input-suffix"><input type="number" min="0" inputmode="numeric" id="f-lead" value="${esc(it.leadDays)}"><span>gün</span></div></div>
         <div class="field cost-only"><label>Tutar</label><div class="input-suffix"><input type="number" min="0" step="any" id="f-cost" value="${esc(it.cost)}" placeholder="0"><span>₺</span></div></div>
         <div class="field km-only"><label>Bakım aralığı</label><div class="input-suffix"><input type="number" min="0" step="500" id="f-pkm" value="${esc(it.periodKm)}" placeholder="15000"><span>km</span></div></div>
         <div class="field km-only"><label>Yapıldığı kilometre</label><div class="input-suffix"><input type="number" min="0" id="f-skm" value="${esc(it.startKm)}" placeholder="${esc(v0?.km ?? '')}"><span>km</span></div></div>
@@ -792,7 +840,8 @@
         };
         const readRep = () => ({ n: clamp(Math.round(+g('f-rn').value || 1), 1, 999), u: UNIT[g('f-ru').value] ? g('f-ru').value : 'y' });
         const kmShown = () => !$('.km-only', ov).classList.contains('hidden');
-        const probe = () => ({
+        const readCycle = () => clamp(Math.round(+g('f-clen').value || 28), CYC_MIN, CYC_MAX);
+        const probe = () => TYPES[it.cat].cycle ? { ...it, date: g('f-date').value, auto: true, rule: '', rep: { n: readCycle(), u: 'd' }, vehicleId: '', periodKm: '', startKm: '' } : ({
           ...it, date: g('f-date').value, auto: g('f-auto').checked, rep: TYPES[it.cat].mtv ? M(6) : readRep(),
           vehicleId: TYPES[it.cat].car ? g('f-vehicle').value : '', start: g('f-start').value,
           periodKm: kmShown() ? num(g('f-pkm').value) ?? '' : '', startKm: kmShown() ? num(g('f-skm').value) ?? '' : '',
@@ -805,6 +854,13 @@
             : ty.mtv ? 'Açık — Ocak ve Temmuz taksitleri sırayla kendiliğinden gelir.'
               : `Açık — ${it.rule ? 'her yıl, ' + ruleText(it.rule) : repText(p.rep).toLocaleLowerCase('tr')}. Tarih geçince sayaç kendiliğinden baştan başlar.`;
           const ev = evalItem(p), nt = nthText(p, ev);
+          if (ty.cycle) {
+            const n = (it.history || []).length, avg = cycleAvg(p);
+            g('h-cavg').textContent = n ? `${n + 1} adet kaydı var${avg ? `; ortalama ${avg} gün` : ''}. Açıksa “Başladı” dedikçe döngü süresi güncellenir.` : 'Açıksa en az 3 adet kaydından sonra döngü süresi, kaydettiğin adetlerin ortalamasına göre kendiliğinden güncellenir.';
+            const cy = cycleInfo(p);
+            g('h-date').textContent = !cy ? '' : `Sonraki adet: ${fmtDate(ev.due)} · ${dayText(ev)}`;
+            return;
+          }
           g('h-date').textContent = !ev.due ? '' : ev.past ? 'Bu tarih geçmiş; kaydedersen Geçmiş’te görünür.'
             : [isLoop(p) && toISO(ev.due) !== p.date ? 'Sıradaki: ' + fmtDate(ev.due) : '', dayText(ev), nt].filter(Boolean).join(' · ');
         };
@@ -825,11 +881,14 @@
           g('f-lead').placeholder = ty.lead;
           const show = (sel, on) => $$(sel, ov).forEach(e => e.classList.toggle('hidden', !on));
           show('.car-only', ty.car);
-          show('.time-only', ty.time || !!g('f-time').value);
-          show('.place-only', ty.place || !!g('f-place').value);
+          show('.time-only', !ty.cycle && (ty.time || !!g('f-time').value));
+          show('.place-only', !ty.cycle && (ty.place || !!g('f-place').value));
           show('.cost-only', ty.car || ty.cost || +g('f-cost').value > 0);
           show('.km-only', ty.usesKm || +g('f-pkm').value > 0);
           show('.tire-only', ty.tire);
+          show('.cycle-only', ty.cycle);
+          show('.repeat-box:not(.cycle-only)', !ty.cycle);
+          g('l-lead').textContent = ty.cycle ? 'Adetten kaç gün önce uyarılsın?' : 'Kaç gün önce uyarılsın?';
           g('f-presets').classList.toggle('hidden', !ty.presets);
           g('l-start').textContent = ty.usesKm ? 'Bakımın yapıldığı tarih' : ty.tire ? 'Takılma / alım tarihi' : ty.mtv ? 'Dönem başlangıcı' : 'Başlangıç tarihi';
           g('l-date').textContent = ty.dateLbl || (ty.usesKm ? 'Sonraki bakım tarihi' : ty.tire ? 'Değişim / son kullanım tarihi' : ty.mtv ? 'Taksit son ödeme günü' : ty.car ? 'Bitiş / son tarih' : 'Tarih');
@@ -888,6 +947,7 @@
         g('f-rn').addEventListener('input', () => { it.rule = ''; recompute(); hints(); });
         g('f-ru').addEventListener('change', () => { it.rule = ''; recompute(); hints(); });
         g('f-pkm').addEventListener('input', hints);
+        g('f-clen').addEventListener('input', hints);
         g('f-skm').addEventListener('input', hints);
         g('f-presets').addEventListener('click', e => {
           const b = e.target.closest('[data-p]'); if (!b) return;
@@ -929,6 +989,11 @@
             periodKm: kmShown() ? num(g('f-pkm').value) ?? '' : '',
             startKm: kmShown() ? num(g('f-skm').value) ?? '' : '',
           };
+          if (ty.cycle) {
+            Object.assign(o, { auto: true, rule: '', rep: { n: readCycle(), u: 'd' }, time: '', place: '' });
+            o.cycle = { dur: clamp(Math.round(+g('f-cdur').value || 5), 1, 15), fert: g('f-cfert').checked, avg: g('f-cavg').checked };
+            delete o.anchor;
+          } else delete o.cycle;
           if (!o.anchor) delete o.anchor;
           return o;
         };
@@ -951,6 +1016,58 @@
         if (isNew && !matchMedia('(pointer: coarse)').matches) setTimeout(() => g('f-title').focus(), 60);
       },
     });
+  }
+
+  /* ================= Adet döngüsü: başladı / geçmiş ================= */
+  function cycleStart(id) {
+    const it = itemById(id); if (!it) return;
+    const t = toISO(today());
+    const ov = subModal('Adet başladı', `<div class="field"><label>Başladığı gün</label><input type="date" id="cs-date" value="${t}" max="${t}"></div>
+      <p class="hint" style="margin:10px 0 0;line-height:1.5">Önceki başlangıç (${fmtDate(parseISO(it.date))}) adet geçmişine eklenir${it.cycle?.avg === false ? '' : ' ve ortalama döngü süresi yeniden hesaplanır'}.</p>`,
+      `<button class="btn" data-r="0">Vazgeç</button><button class="btn primary" data-r="1">${icon('i-check')}Kaydet</button>`, 380);
+    ov.addEventListener('click', e => {
+      const b = e.target.closest('[data-r]'); if (!b && e.target !== ov) return;
+      if (!b || b.dataset.r === '0') { ov.remove(); return; }
+      const d = $('#cs-date', ov).value;
+      if (!parseISO(d)) { toast('Tarihi gir', { warn: true }); return; }
+      const before = clone(it);
+      const prev = parseISO(it.date), gap = prev ? diffDays(parseISO(d), prev) : 0;
+      if (prev && gap === 0) { ov.remove(); toast('Bu başlangıç zaten kayıtlı'); return; }
+      if (prev && gap >= 10) { it.history = it.history || []; it.history.push({ start: it.date, closedAt: t }); }
+      if (prev && gap < 0) { it.history = it.history || []; if (!it.history.some(h => h.start === d)) it.history.push({ start: d, closedAt: t }); it.history.sort((a, b) => a.start.localeCompare(b.start)); }
+      else it.date = d;
+      let avgMsg = '';
+      if (it.cycle?.avg !== false) { const a = cycleAvg(it); if (a) { it.rep = { n: a, u: 'd' }; avgMsg = ` · ortalama döngü ${a} gün`; } }
+      it.auto = true;
+      ov.remove(); save(); render();
+      const restore = () => { const i = S.data.items.findIndex(x => x.id === id); if (i >= 0) { S.data.items[i] = before; save(); render(); } };
+      toast(`Kaydedildi — sonraki adet ~${fmtDate(evalItem(it).due)}${avgMsg}`, { action: 'Geri al', onAction: restore });
+    });
+    setTimeout(() => $('#cs-date', ov)?.focus(), 30);
+  }
+  function openCycleHistory(id) {
+    const it = itemById(id); if (!it) return;
+    const draw = ov => {
+      const starts = [...(it.history || []).map((h, i) => ({ d: h.start, i })), { d: it.date, i: -1 }].filter(x => parseISO(x.d)).sort((a, b) => b.d.localeCompare(a.d));
+      const avg = cycleAvg(it);
+      $('.modal-body', ov).innerHTML = `<div class="stats" style="margin:0 0 14px">
+          <div class="stat"><div class="stat-val">${starts.length}</div><div class="stat-lbl">Kayıtlı adet</div></div>
+          <div class="stat"><div class="stat-val">${avg ?? '—'}</div><div class="stat-lbl">Ortalama döngü (gün)</div></div>
+          <div class="stat"><div class="stat-val">${clamp(+it.rep?.n || 28, CYC_MIN, CYC_MAX)}</div><div class="stat-lbl">Kullanılan (gün)</div></div></div>
+        <div class="hist-list">${starts.map((x, k) => { const nx = starts[k + 1]; const gap = nx ? diffDays(parseISO(x.d), parseISO(nx.d)) : null;
+          return `<div class="info-row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span class="k">${fmtDate(parseISO(x.d))}${x.i < 0 ? ' <span class="muted">(son)</span>' : ''}</span>
+            <span class="v">${gap != null ? gap + ' günlük döngü' : '—'}${x.i >= 0 ? ` <button class="btn sm ghost icon" data-cdel="${x.i}" title="Bu kaydı sil">${icon('i-trash')}</button>` : ''}</span></div>`; }).join('')}</div>
+        ${starts.length < 2 ? '<p class="muted" style="font-size:13px">Adetin her başladığında kartta “Başladı”ya dokun; kayıtlar ve döngü süreleri burada listelenir.</p>' : ''}`;
+    };
+    openModal({ title: `${esc(it.title || 'Adet döngüsü')} — geçmiş`, body: '', onMount(ov) {
+      draw(ov);
+      ov.addEventListener('click', e => {
+        const b = e.target.closest('[data-cdel]'); if (!b) return;
+        it.history.splice(+b.dataset.cdel, 1);
+        if (it.cycle?.avg !== false) { const a = cycleAvg(it); if (a) it.rep = { n: a, u: 'd' }; }
+        save(); draw(ov); render();
+      });
+    } });
   }
 
   /* ================= Kategori düzenleyici ================= */
@@ -1585,7 +1702,7 @@
       </div>
 
       <div class="sub-h">Google Takvim</div>
-      <p class="muted" style="font-size:13px;line-height:1.6;margin:0 0 10px">Kartlardaki <b>takvim</b> düğmesi etkinliği Google Takvim'de başlığı, tarihi, saati, yeri ve döngüsü (her hafta / ay / yıl…) dolu olarak açar; sen sadece <b>Kaydet</b>'e basarsın. İpucu: Google Takvim'de <b>“Memora”</b> adında ayrı bir takvim oluştur ve bu takvimin <b>tüm gün etkinlikleri</b> için varsayılan bildirimleri (ör. 7 gün, 1 gün önce; e-posta ve bildirim) ayarla. Etkinlikleri o takvime kaydettiğinde telefonuna bildirim ve istersen e-posta gelir.</p>
+      <p class="muted" style="font-size:13px;line-height:1.6;margin:0 0 10px">Kartlardaki <b>takvim</b> düğmesi etkinliği Google Takvim'de başlığı, tarihi, saati, yeri ve tekrarı (her hafta / ay / yıl…) dolu olarak açar; sen sadece <b>Kaydet</b>'e basarsın. İpucu: Google Takvim'de <b>“Memora”</b> adında ayrı bir takvim oluştur ve bu takvimin <b>tüm gün etkinlikleri</b> için varsayılan bildirimleri (ör. 7 gün, 1 gün önce; e-posta ve bildirim) ayarla. Etkinlikleri o takvime kaydettiğinde telefonuna bildirim ve istersen e-posta gelir.</p>
       <button class="btn sm" data-s="ics">${icon('i-cal')}Tüm aktif hatırlatıcıları .ics olarak indir</button>
 
       <div class="sub-h">Tehlikeli bölge</div>
@@ -1631,17 +1748,17 @@
         <img class="logo-xl" src="assets/icon.svg?v=4" alt="Memora simgesi">
         <h2 class="brand-word">memora</h2>
         <div class="ver">Sürüm ${APP.version}</div>
-        <p>Hatırlanması gereken tüm günleri tek ekranda toplayan kişisel hatırlatıcı. Doğum günleri, yıldönümleri, randevular, ödemeler, belgeler ve aracının vergi, muayene, sigorta, bakım tarihlerini geri sayımla izler; sürekli tekrar edenleri döngüde kendiliğinden yeniler.</p>
+        <p>Hatırlanması gereken tüm günleri tek ekranda toplayan kişisel hatırlatıcı. Doğum günleri, yıldönümleri, randevular, ödemeler, belgeler ve aracının vergi, muayene, sigorta, bakım tarihlerini geri sayımla izler; sürekli tekrar edenleri kendiliğinden yeniler; adet döngüsünü de takip eder.</p>
         <div class="feat">
           <div>${icon('i-bell')}Geri sayımlı hatırlatıcılar</div>
-          <div>${icon('i-refresh')}Otomatik tekrar (döngü)</div>
+          <div>${icon('i-refresh')}Otomatik tekrar</div>
           <div>${icon('i-tag')}Kendi kategorilerin</div>
           <div>${icon('i-history')}Süresi dolanlar için Geçmiş</div>
           <div>${icon('i-car')}Araç takibi, km’ye göre bakım</div>
           <div>${icon('i-chart')}Araç gider raporu</div>
           <div>${icon('i-cal')}Google Takvim entegrasyonu</div>
           <div>${icon('i-cloud-check')}Cihazlar arası senkron</div>
-          <div>${icon('i-cloud-off')}Çevrimdışı çalışma</div>
+          <div>${icon('g-dongu')}Adet döngüsü takibi</div>
           <div>${icon('i-palette')}6 farklı tema</div>
         </div>
         <div class="dev">Bu uygulama <b>Berkay Çelik</b> tarafından geliştirilmiştir. Ücretsiz, reklamsız ve sınırsızdır.</div>
@@ -1661,8 +1778,9 @@
     const id = it.id, ty = typeOf(it), loop = isLoop(it);
     const items = [];
     if (ty.car) items.push({ icon: 'i-refresh', label: 'Yeni döneme geçir', run: () => openRenew(id) }, { icon: 'i-history', label: 'Dönemler ve harcamalar', run: () => openHistory(id) });
+    if (ty.cycle) items.push({ icon: 'i-check', label: 'Adet başladı', run: () => cycleStart(id) }, { icon: 'i-history', label: 'Adet geçmişi', run: () => openCycleHistory(id) });
     items.push(
-      { icon: 'i-refresh', label: loop ? 'Döngüyü kapat' : 'Döngüyü aç', run: () => toggleLoop(id) },
+      ...(ty.cycle ? [] : [{ icon: 'i-refresh', label: loop ? 'Tekrarı kapat' : 'Tekrarı aç', run: () => toggleLoop(id) }]),
       { icon: 'i-cal', label: "Google Takvim'e ekle", run: () => openGcal(id) },
       { icon: 'i-download', label: '.ics dosyası indir', run: () => exportIcs([it], `memora-${it.cat}.ics`) },
       { icon: 'i-edit', label: 'Düzenle', run: () => openForm(it) },
@@ -1690,6 +1808,7 @@
       case 'renew': return openRenew(id);
       case 'cal': return openGcal(id);
       case 'loop': return toggleLoop(id);
+      case 'cycle-start': return cycleStart(id);
       case 'clear-past': return clearPast();
       case 'edit': { const it = itemById(id); return it && openForm(it); }
       case 'sel-vehicle': S.view.vehicle = id; S.data.settings.lastVehicle = id; saveLocal(); return render();

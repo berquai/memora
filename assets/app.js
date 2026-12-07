@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'Memora', version: '3.2.0', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'Memora', version: '3.2.1', author: 'Berkay Çelik', year: 2026 };
   // Yerel depo anahtarları eski (TakeCar-e) adlarıyla kalır: aynı tarayıcıdaki veriler kaybolmasın
   const LS_KEY = 'takecare.data';
   const CFG = window.MEMORA_CONFIG || {};
@@ -889,8 +889,16 @@
             g('h-dot').textContent = `${y} yılı, ${w}. hafta üretimi · yaklaşık ${age.toFixed(1).replace('.', ',')} yaşında`;
           } else g('h-dot').textContent = '';
         };
+        let prevCat = it.cat;
         const applyType = initial => {
-          const ty = TYPES[it.cat];
+          const ty = TYPES[it.cat], prev = TYPES[prevCat] || ty;
+          if (!initial && prevCat !== it.cat) {
+            // Tür değişince türe özel alanlar boşaltılır (km, tutar, saat, yer, firma…); başlık, not ve araç kalır
+            ['f-pkm', 'f-skm', 'f-cost', 'f-detail', 'f-time', 'f-place', 'f-dot', 'f-start', 'f-lead'].forEach(id => { g(id).value = ''; });
+            // Tarih: araç türlerinde hesaplanır; kategori değişince ya da önceki tarih hesaplanmışsa yeni türün varsayılanına döner
+            if (isNew && (ty.group !== prev.group || prev.car || prev.cycle || ty.blankDate !== prev.blankDate)) g('f-date').value = '';
+          }
+          prevCat = it.cat;
           group = ty.group; drawTypes();
           g('f-hint').textContent = ty.hint || ''; g('f-hint').style.display = ty.hint ? '' : 'none';
           g('l-title').textContent = ty.who || 'Başlık'; g('f-title').placeholder = ty.ph || ty.name;
@@ -922,7 +930,7 @@
             if (ty.usesKm) {
               if (!g('f-pkm').value) g('f-pkm').value = ty.km;
               const v = vehicleById(g('f-vehicle').value); if (!g('f-skm').value && v) g('f-skm').value = v.km || 0;
-            } else if (!+g('f-pkm').value) { g('f-pkm').value = ''; g('f-skm').value = ''; }
+            }
             if (ty.car) { if (!g('f-start').value) g('f-start').value = toISO(today()); recompute(); }
             else if (!g('f-date').value && !ty.blankDate) g('f-date').value = toISO(today());
           }

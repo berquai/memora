@@ -16,9 +16,10 @@ Hatırlanması gereken tüm günleri tek ekranda toplayan kişisel hatırlatıc�
 Tek sayfalık bir web uygulaması (PWA). Google Drive'a bağlayınca bütün cihazlar aynı verileri görür; internet yokken de çalışır.
 Uygulamanın sunucusu yoktur: her kullanıcının verisi **kendi Google Drive'ında** durur, geliştirici kimsenin verisini göremez.
 
-- **Uygulama:** <https://berquai.github.io/memora/>
+- **Uygulama:** <https://memora.berkaycelik.net/> (8 Aralık 2026'ya kadar `berquai.github.io/memora`; eski adres buraya yönlenir)
 - **Kod:** <https://github.com/berquai/memora> (7 Aralık 2026'ya kadar `berquai/take-care`)
-- **Gizlilik:** <https://berquai.github.io/memora/gizlilik.html>
+- **Gizlilik:** <https://memora.berkaycelik.net/gizlilik.html>
+- **Eski adresten veri taşıma:** <https://berquai.github.io/memora-tasi/> (repo `berquai/memora-tasi`)
 - **Google Cloud projesi:** `take-care-2b3da` (görünen adı *take-care*; proje kimliği değiştirilemez)
 
 ## Dosyalar
@@ -43,6 +44,11 @@ Her hatırlatıcı tek tiptir: `cat` (tür), `category` (boşsa türün kategori
 
 ---
 
+## Alan adı (8 Aralık 2026)
+- `memora.berkaycelik.net`: Cloudflare DNS'te `CNAME memora → berquai.github.io`, **DNS only** (proxy kapalı; açılırsa GitHub sertifika alamaz). Repoda `CNAME` dosyası, Pages ayarında özel alan adı ve **Enforce HTTPS**.
+- Tarayıcılar veriyi adrese (kökene) göre ayrı tuttuğundan eski adresteki yerel veri yeni adreste görünmez. Drive'a bağlı olanlar yeni adreste yeniden bağlanır. Yalnızca cihazda veri tutanlar için `berquai.github.io/memora-tasi` sayfası (eski kökende) veriyi okuyup `#move=` ile yeni adrese getirir; uygulama onay alıp birleştirir. Karşılama ekranında ve Ayarlar → Manuel yedek'te bağlantısı var.
+- Telefona yüklü eski uygulama eski adrese bağlıdır; yeni adresten yeniden yüklenmeli.
+
 ## Neden Firestore değil de Google Drive?
 Uygulama herkese açık yayında. Firestore'da bütün kullanıcıların verisi geliştiricinin projesinde birikir: kota tek projeden harcanır, herkese açık apiKey ile kötüye kullanılabilir ve veri sorumluluğu (KVKK) geliştiriciye düşer. Drive modelinde her kullanıcı kendi Drive'ını kullanır; kota ve veri onundur.
 İlk sürüm (3 Aralık 2026 sabahı) Firestore ile kuruldu, aynı gün Drive'a geçildi. Firestore'daki veri yedek olarak kilitli duruyor (aşağıda).
@@ -54,11 +60,11 @@ Uygulama herkese açık yayında. Firestore'da bütün kullanıcıların verisi 
    - Google Auth Platform → **Branding:** uygulama adı (Memora'ya çevrilmeli), ana sayfa ve gizlilik adresi yukarıdaki gibi (`/memora/`), yetkili alan `berquai.github.io`. Logo yüklenmedi (logo doğrulama incelemesi gerektirir).
    - **Audience:** External, **In production** (Testing modunda 100 kullanıcı sınırı olur ve oturumlar 7 günde düşer).
    - **Data Access:** yalnızca `.../auth/drive.file` (hassas olmayan izin, Google incelemesi gerekmez).
-   - **Clients:** Web uygulaması *TakeCar-e Web*; yetkili JavaScript kaynakları `https://berquai.github.io`, `http://localhost:8765`. İstemci kimliği `assets/config.js` içinde. İstemci gizli anahtarı (secret) kullanılmıyor ve hiçbir yere yazılmadı.
+   - **Clients:** Web uygulaması *TakeCar-e Web*; yetkili JavaScript kaynakları `https://memora.berkaycelik.net`, `https://berquai.github.io` (eski adres), `http://localhost:8765`. İstemci kimliği `assets/config.js` içinde. İstemci gizli anahtarı (secret) kullanılmıyor ve hiçbir yere yazılmadı.
 
 ## Cihazlara ekle
 - **Bilgisayar (Edge):** kısayol online adresi uygulama penceresi olarak açar:
-  `msedge.exe --app="https://berquai.github.io/memora/" --window-size=1360,900`.
+  `msedge.exe --app="https://memora.berkaycelik.net/" --window-size=1360,900`.
 - **Telefon:** adresi aç → Menü / Paylaş → **Ana ekrana ekle** → uygulamayı aç → **Google Drive'a bağlan**.
 
 Her tarayıcı/cihazda bir kez **Google Drive'a bağlan** demek yeterli (Google hesabını seç, "Google Drive" iznini işaretle). Kayıtlar kendiliğinden gelir.

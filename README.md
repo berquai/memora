@@ -5,8 +5,8 @@ Hatırlanması gereken tüm günleri tek ekranda toplayan kişisel hatırlatıc�
 Üst menü: **Aktif Hatırlatıcılar** · **Kategoriler** · **Geçmiş**
 - **Otomatik tekrar:** her oluşturma penceresinde bir anahtar. Açıksa tarih geçince sayaç kendiliğinden baştan başlar (her gün / hafta / ay / yıl ya da “her 3 ayda bir” gibi özel aralık). Kartlarda yeşil LED = tekrar açık, gri LED = kapalı; LED'e tıklayınca değişir.
 - **Geçmiş:** tekrarı kapalı ve tarihi geçmiş hatırlatıcılar. Tekrarı açınca ya da yeni tarih verince yeniden aktif olur.
-- **Kategoriler:** hazır kategoriler (Araç, Özel Günler, Etkinlik & Randevu, Sağlık, Döngü Takibi, Ödemeler, Belgeler, Diğer) ve kullanıcının açtığı kategoriler (ad, renk, simge). Seçilen kategorinin hatırlatıcıları listelenir. Araç kategorisinde araç seçici, km güncelleme ve giderler de burada.
-- **Döngü Takibi (adet döngüsü):** son adetin başladığı gün, ortalama döngü ve adet süresiyle sonraki adet, yumurtlama ve doğurgan dönem tahmin edilir. Kartta “Başladı” ile yeni başlangıç kaydedilir; en az 3 kayıttan sonra döngü süresi ortalamadan öğrenilir. Adet geçmişi menüden görülür.
+- **Kategoriler:** hazır kategoriler (Araç, Özel Günler, Etkinlik & Randevu, Sağlık (adet döngüsü dahil), Ödemeler, Belgeler, Diğer) ve kullanıcının açtığı kategoriler (ad, renk, simge). Seçilen kategorinin hatırlatıcıları listelenir. Araç kategorisinde araç seçici, km güncelleme ve giderler de burada.
+- **Adet döngüsü (Sağlık kategorisinde):** son adetin başladığı gün, ortalama döngü ve adet süresiyle sonraki adet, yumurtlama ve doğurgan dönem tahmin edilir. Kartta “Başladı” ile yeni başlangıç kaydedilir; en az 3 kayıttan sonra döngü süresi ortalamadan öğrenilir. Adet geçmişi menüden görülür.
 - **Tür ve kategori ayrı:** tür (doğum günü, kasko, abonelik…) formu ve varsayılanları belirler; kategori etikettir, istenen kategoriye taşınabilir.
 
 Tek sayfalık bir web uygulaması (PWA). Google Drive'a bağlayınca bütün cihazlar aynı verileri görür; internet yokken de çalışır.

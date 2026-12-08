@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'Memora', version: '3.2.1', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'Memora', version: '3.3.0', author: 'Berkay Çelik', year: 2026 };
   // Yerel depo anahtarları eski (TakeCar-e) adlarıyla kalır: aynı tarayıcıdaki veriler kaybolmasın
   const LS_KEY = 'takecare.data';
   const CFG = window.MEMORA_CONFIG || {};
@@ -21,7 +21,6 @@
     ozel:     { name: 'Özel Günler',         icon: 'g-dogum',   color: '#ec4899' },
     etkinlik: { name: 'Etkinlik & Randevu',  icon: 'g-davet',   color: '#7c5cff' },
     saglik:   { name: 'Sağlık',              icon: 'g-saglik',  color: '#10b981' },
-    dongu:    { name: 'Döngü Takibi',        icon: 'g-dongu',   color: '#e8557a' },
     odeme:    { name: 'Ödemeler',            icon: 'g-odeme',   color: '#14b8a6' },
     belge:    { name: 'Belgeler',            icon: 'i-file',    color: '#6366f1' },
     diger:    { name: 'Diğer',               icon: 'g-diger',   color: '#64748b' },
@@ -73,7 +72,7 @@
     g_ilac:      { group: 'saglik', req: true, name: 'İlaç / Aşı', short: 'İlaç / aşı', icon: 'c-ilkyardim', color: '#0ea5e9', lead: 3, rep: M(1), auto: true, emoji: '💊',
                    who: 'Ne?', ph: 'ör. Grip aşısı, reçete yenileme', dateLbl: 'Sıradaki doz / yenileme günü', det: ['Doz / kullanım', 'ör. Günde 1 tablet, sabah'],
                    notePh: 'ör. Eczane, reçete bilgisi…' },
-    adet:        { group: 'dongu', name: 'Adet Döngüsü', short: 'Adet döngüsü', icon: 'g-dongu', color: '#e8557a', lead: 2, rep: { n: 28, u: 'd' }, auto: true, emoji: '🌸', cycle: true, notePh: 'ör. Belirtiler, hatırlatmak istediklerin…',
+    adet:        { group: 'saglik', name: 'Adet Döngüsü', short: 'Adet döngüsü', icon: 'g-dongu', color: '#e8557a', lead: 2, rep: { n: 28, u: 'd' }, auto: true, emoji: '🌸', cycle: true, notePh: 'ör. Belirtiler, hatırlatmak istediklerin…',
                    who: 'Başlık', ph: 'Adet döngüm', blankDate: true, dateLbl: 'Son adetin başladığı gün',
                    hint: 'Son adetinin başladığı günü, ortalama döngü ve adet süreni gir; sonraki adet, yumurtlama ve doğurgan dönem tahmin edilir. Adetin başladığında kartta “Başladı”ya dokun: ortalama döngü kayıtlı adetlerinden kendiliğinden hesaplanır. Tahminler yalnızca bilgi amaçlıdır; tıbbi tavsiye ya da doğum kontrol yöntemi yerine geçmez.' },
     g_odeme:     { group: 'odeme', req: true, name: 'Ödeme / Fatura', short: 'Ödeme', icon: 'g-odeme', color: '#14b8a6', lead: 3, rep: M(1), auto: true, emoji: '💳', cost: true,
@@ -190,7 +189,8 @@
   /* ================= Durum ================= */
   const S = {
     data: null,
-    view: { mod: 'active', cat: '', vehicle: 'all', filter: 'all', q: '', sort: 'date' },
+    view: { mod: 'active', cat: '', vehicle: 'all', filter: 'all', q: '' },
+    open: { cats: {}, items: {} },   // Aktif sekmesinde açılmış kategori grupları ve kısa satırlar
     sync: { state: IS_WEB ? 'connecting' : 'local', user: null, error: '', note: '', lastSync: 0, pending: false },
     lastDay: toISO(today()),
   };
@@ -199,7 +199,8 @@
   /** TakeCar-e (v1) kayıtlarını tek tip hatırlatıcıya çevirir. Belirlenimci: her cihaz aynı sonucu üretir (senkron çakışmaz). */
   function migrateItem(i) {
     if (!i || typeof i !== 'object' || !i.id) return null;
-    if (i.v === 2) return { history: [], ...i };
+    // 3.3.0: Döngü Takibi kategorisi Sağlık'ın içine alındı
+    if (i.v === 2) { const o = { history: [], ...i }; if (o.category === 'dongu') o.category = ''; return o; }
     const o = { history: [], ...i, v: 2 };
     if (!TYPES[o.cat]) o.cat = 'g_diger';
     const ty = TYPES[o.cat];
@@ -386,7 +387,8 @@
         if (v) html += vinfoHTML(v);
       }
       const list = scopedList();
-      html += catHeadHTML(c, list) + (list.length ? toolbarHTML(list) : '') + `<div id="grid-wrap"></div>`;
+      // Az kayıtta arama / filtre çubuğu gereksiz kalabalık yaratır
+      html += catHeadHTML(c, list) + (list.length > 4 ? toolbarHTML(list) : '') + `<div id="grid-wrap"></div>`;
     } else {
       const list = pastAll();
       html += pastHeadHTML(list) + (list.length ? toolbarHTML(list) : '') + `<div id="grid-wrap"></div>`;
@@ -434,7 +436,7 @@
     return '';
   }
 
-  const QUICK = ['g_dogum', 'g_yildonumu', 'g_davet', 'g_saglik', 'adet', 'g_odeme', 'g_abonelik', 'b_belge', 'muayene', 'trafik', 'g_diger'];
+  const QUICK = ['g_dogum', 'g_yildonumu', 'g_davet', 'g_saglik', 'g_ilac', 'adet', 'g_odeme', 'g_abonelik', 'b_belge', 'muayene', 'trafik', 'g_diger'];
   const quickHTML = () => QUICK.map(k => { const t = TYPES[k]; return `<button class="cat-opt" data-act="new" data-type="${k}" style="--cc:${t.color}">${icon(t.icon)}<span>${esc(t.name)}</span></button>`; }).join('');
   function welcomeHTML() {
     return `<div class="empty">
@@ -454,10 +456,12 @@
     const cards = allCats().map(c => {
       const list = act.filter(x => catOf(x.it) === c.id);
       const d = list.filter(x => x.ev.status === 'danger').length;
-      return `<button class="cat-card ${S.view.cat === c.id ? 'active' : ''}" data-act="sel-cat" data-id="${esc(c.id)}" style="--cc:${esc(c.color)}">
+      return `<button class="cat-card ${S.view.cat === c.id ? 'active' : ''}${list.length ? '' : ' is-empty'}" data-act="sel-cat" data-id="${esc(c.id)}" style="--cc:${esc(c.color)}">
         <span class="cat-icon">${icon(c.icon)}</span><span class="cc-txt"><b>${esc(c.name)}</b><small>${list.length ? list.length + ' aktif' : 'Boş'}</small></span>${d ? `<span class="badge">${d}</span>` : ''}</button>`;
     });
-    cards.push(`<button class="cat-card add" data-act="new-cat"><span class="cat-icon">${icon('i-plus')}</span><span class="cc-txt"><b>Yeni kategori</b><small>Kendi etiketin</small></span></button>`);
+    // Izgara her ekranda 4 sütun: “Yeni kategori” son satırdaki boşluğu doldurur, asimetrik boş alan kalmaz
+    const span = 4 - (cards.length % 4);
+    cards.push(`<button class="cat-card add${span > 1 ? ' wide' : ''}" data-act="new-cat" style="grid-column:span ${span}"><span class="cat-icon">${icon('i-plus')}</span><span class="cc-txt"><b>Yeni kategori</b><small>Kendi etiketin</small></span></button>`);
     return `<div class="cat-cards">${cards.join('')}</div>`;
   }
   function catHeadHTML(c, list) {
@@ -507,8 +511,9 @@
     const todayN = list.filter(x => x.ev.days === 0).length;
     const week = list.filter(x => x.ev.days != null && x.ev.days <= 7).length;
     const soon = list.filter(x => x.ev.days != null && x.ev.days <= 30).length;
-    const stat = (val, lbl, cls = '') => `<div class="stat ${cls}"><div class="stat-val">${val}</div><div class="stat-lbl">${lbl}</div></div>`;
-    const stats = `<div class="stats">${stat(todayN, 'Bugün', todayN ? 'danger' : '') + stat(week, '7 gün içinde', week ? 'warn' : '') + stat(soon, '30 gün içinde') + stat(list.length, 'Aktif hatırlatıcı')}</div>`;
+    // Özet: dört ayrı kutu yerine tek satır
+    const stat = (val, lbl, cls = '') => `<span class="sl ${cls}"><b>${val}</b> ${lbl}</span>`;
+    const stats = `<div class="stats-line">${stat(todayN, 'bugün', todayN ? 'danger' : '') + stat(week, '7 günde', week ? 'warn' : '') + stat(soon, '30 günde') + stat(list.length, 'aktif')}</div>`;
     if (!n) {
       return `<section class="hero"><div style="position:relative;z-index:1"><div class="hero-label"><span class="pulse"></span>Aktif hatırlatıcı yok</div>
         <div class="hero-title">Yeni bir gün ekle</div><div class="hero-sub">Tarih verdiğin en yakın hatırlatıcı burada canlı sayaçla görünür.</div>
@@ -551,20 +556,16 @@
   }
 
   function toolbarHTML(list) {
-    const mod = S.view.mod, f = S.view.filter, s = S.view.sort;
+    const mod = S.view.mod, f = S.view.filter;
     const soon = list.filter(x => x.ev.status === 'warn' || x.ev.status === 'danger').length;
     const loops = list.filter(x => x.ev.loop).length;
     return `<div class="toolbar">
       <div class="search">${icon('i-search')}<input type="search" id="q" placeholder="Ara: isim, plaka, yer, not…" value="${esc(S.view.q)}"></div>
-      ${mod === 'past' ? '' : `<div class="seg">
+      ${mod !== 'cats' ? '' : `<div class="seg">
         <button class="${f === 'all' ? 'active' : ''}" data-act="filter" data-v="all">Tümü (${list.length})</button>
         <button class="${f === 'soon' ? 'active' : ''}" data-act="filter" data-v="soon">Yaklaşan (${soon})</button>
         <button class="${f === 'loop' ? 'active' : ''}" data-act="filter" data-v="loop">Tekrarlanan (${loops})</button>
       </div>`}
-      ${mod === 'active' ? `<div class="seg seg-sort">
-        <button class="${s === 'date' ? 'active' : ''}" data-act="sort" data-v="date">Tarihe göre</button>
-        <button class="${s === 'cat' ? 'active' : ''}" data-act="sort" data-v="cat">Kategoriye göre</button>
-      </div>` : ''}
     </div>`;
   }
 
@@ -572,6 +573,7 @@
     const wrap = $('#grid-wrap'); if (!wrap) return;
     const q = S.view.q.trim().toLocaleLowerCase('tr');
     const base = scopedList();
+    if (S.view.mod === 'active' && !q && base.length) { wrap.innerHTML = overviewHTML(base); return; }
     let list = base;
     if (S.view.mod !== 'past') {
       if (S.view.filter === 'soon') list = list.filter(x => x.ev.status === 'warn' || x.ev.status === 'danger');
@@ -581,9 +583,8 @@
       const v = vehicleById(it.vehicleId);
       return [it.title, typeOf(it).name, catById(catOf(it))?.name, it.detail, it.notes, it.dot, it.place, v?.name, v?.plate].join(' ').toLocaleLowerCase('tr').includes(q);
     });
-    const order = allCats().map(c => c.id);
     if (S.view.mod === 'past') list.sort((a, b) => b.ev.days - a.ev.days);
-    else list.sort((a, b) => (S.view.mod === 'active' && S.view.sort === 'cat' ? order.indexOf(catOf(a.it)) - order.indexOf(catOf(b.it)) : 0) || sortKey(a.ev) - sortKey(b.ev));
+    else list.sort((a, b) => sortKey(a.ev) - sortKey(b.ev));
     if (!list.length) {
       const none = !base.length;
       const msg = S.view.mod === 'past'
@@ -595,9 +596,51 @@
       return;
     }
     // Kartların giriş animasyonu yalnızca görünüm değiştiğinde (sekme, kategori, filtre) oynar; arka plan güncellemelerinde ekran kıpırdamaz
-    const viewKey = [S.view.mod, S.view.cat, S.view.vehicle, S.view.filter, S.view.sort].join('|');
-    const anim = viewKey !== S.lastGridKey; S.lastGridKey = viewKey;
+    const anim = gridAnim();
     wrap.innerHTML = `<div class="grid${anim ? '' : ' no-anim'}">${list.map((x, i) => cardHTML(x, i)).join('')}</div>`;
+  }
+  function gridAnim(extra = '') {
+    const viewKey = [S.view.mod, S.view.cat, S.view.vehicle, S.view.filter, !!S.view.q.trim(), extra].join('|');
+    const anim = viewKey !== S.lastGridKey; S.lastGridKey = viewKey;
+    return anim;
+  }
+
+  /* ---- Aktif sekmesi: genel bakış ----
+   * Her hatırlatıcıyı alt alta dizmek yerine: önce yaklaşanlar (tam kart), ardından kategori başına katlanmış tek satır.
+   * Satıra dokununca o kategorinin hatırlatıcıları kısa satırlar halinde açılır; kısa satıra dokununca tam kart açılır. */
+  const shortDays = ev => ev.kmOver ? 'km doldu' : ev.days == null ? '—' : ev.days === 0 ? 'bugün' : ev.days === 1 ? 'yarın' : `${fmtNum(ev.days)} gün`;
+  function overviewHTML(list) {
+    const sorted = [...list].sort((a, b) => sortKey(a.ev) - sortKey(b.ev));
+    const heroId = sorted.find(x => x.ev.due)?.it.id;
+    const soon = sorted.filter(x => (x.ev.status === 'warn' || x.ev.status === 'danger') && x.it.id !== heroId);
+    const groups = allCats().map(c => ({ c, items: sorted.filter(x => catOf(x.it) === c.id) })).filter(g => g.items.length);
+    const anim = gridAnim();
+    let html = '';
+    if (soon.length) html += `<div class="ov-title">Yaklaşanlar <span class="muted">${soon.length}</span></div>
+      <div class="grid${anim ? '' : ' no-anim'}">${soon.map((x, i) => cardHTML(x, i)).join('')}</div>`;
+    html += `<div class="ov-title">Tüm hatırlatıcılar <span class="muted">${list.length}</span></div><div class="groups">`;
+    html += groups.map(({ c, items }) => {
+      const open = !!S.open.cats[c.id], first = items[0];
+      const d = items.filter(x => x.ev.status === 'danger').length;
+      const head = `<button class="grp-head" data-act="grp" data-id="${esc(c.id)}" aria-expanded="${open}">
+          <span class="cat-icon">${icon(c.icon)}</span>
+          <span class="grp-txt"><b>${esc(c.name)}</b><small>${items.length} hatırlatıcı · en yakın: ${esc(first.it.title || typeOf(first.it).name)}</small></span>
+          ${d ? `<span class="badge">${d}</span>` : ''}
+          <span class="days-pill st-${first.ev.status}">${shortDays(first.ev)}</span>
+          <svg class="i chev"><use href="#i-chev"/></svg></button>`;
+      const body = !open ? '' : `<div class="grp-body">${items.map(x => {
+        const { it, ev } = x, ty = typeOf(it), v = vehicleById(it.vehicleId), o = !!S.open.items[it.id];
+        const sub = [v ? vLabel(v) : '', ev.due ? fmtShort(ev.due) : 'tarih yok', isLoop(it) ? loopText(it) : ''].filter(Boolean).map(esc).join(' · ');
+        return `<div class="row-item${o ? ' open' : ''}"><button class="row-main" data-act="row" data-id="${it.id}" aria-expanded="${o}">
+            <span class="row-ic" style="--cc:${ty.color}">${icon(ty.icon)}</span>
+            <span class="grp-txt"><b>${esc(it.title || ty.name)}</b><small>${sub}</small></span>
+            <span class="days-pill st-${ev.status}">${shortDays(ev)}</span>
+            <svg class="i chev"><use href="#i-chev"/></svg></button>
+          ${o ? `<div class="row-card no-anim">${cardHTML(x, 0)}</div>` : ''}</div>`;
+      }).join('')}</div>`;
+      return `<div class="grp${open ? ' open' : ''}" style="--cc:${esc(c.color)}">${head}${body}</div>`;
+    }).join('');
+    return html + '</div>';
   }
 
   const RING_C = 238.76;
@@ -846,7 +889,7 @@
           const types = typesOf(group);
           g('f-types').innerHTML = types.map(([k, t]) => `<button type="button" class="cat-opt ${k === it.cat ? 'active' : ''}" data-type="${k}" style="--cc:${t.color}">${icon(t.icon)}<span>${esc(t.name)}</span></button>`).join('');
           $$('#f-groups [data-g]', ov).forEach(b => b.classList.toggle('active', b.dataset.g === group));
-          // Tek türlü kategoride (Döngü Takibi, Diğer) tür ızgarası gereksiz
+          // Tek türlü kategoride (Diğer) tür ızgarası gereksiz
           const single = types.length < 2 && TYPES[it.cat].group === group;
           g('f-types').classList.toggle('hidden', single);
           g('f-groups').classList.toggle('hidden', locked);
@@ -1846,7 +1889,8 @@
       case 'edit': { const it = itemById(id); return it && openForm(it); }
       case 'sel-vehicle': S.view.vehicle = id; S.data.settings.lastVehicle = id; saveLocal(); return render();
       case 'filter': S.view.filter = el.dataset.v; return render();
-      case 'sort': S.view.sort = el.dataset.v; return render();
+      case 'grp': S.open.cats[id] = !S.open.cats[id]; return renderGrid();
+      case 'row': S.open.items[id] = !S.open.items[id]; return renderGrid();
       case 'sync': return ((S.sync.state === 'signedout' || S.sync.state === 'expired') && window.TCSync?.available) ? window.TCSync.signIn() : openSettings();
       case 'sign-in': return window.TCSync?.signIn();
       case 'move-online': return moveOnline();

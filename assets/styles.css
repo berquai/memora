@@ -113,6 +113,80 @@
   color-scheme: dark;
 }
 
+/* Sakin temalar (3.7.0): neon / parlama yok — düşük doygunluk, saf beyaz metin yok, renkli gölge yok */
+[data-theme="dim"] {
+  --bg: #1c1d21;
+  --bg-grad: none;
+  --surface: #232529;
+  --surface-2: #2a2c31;
+  --surface-3: #33363c;
+  --border: #383b41;
+  --text: #d4d5d8;
+  --muted: #8d9097;
+  --accent: #8e9bb4;
+  --accent-2: #a89a8c;
+  --accent-ink: #17181b;
+  --ok: #7fa88c;
+  --warn: #c2a56a;
+  --danger: #c27b78;
+  --ring-track: #31343a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, .45);
+  color-scheme: dark;
+}
+
+[data-theme="sage"] {
+  --bg: #1a1f1c;
+  --bg-grad: none;
+  --surface: #212723;
+  --surface-2: #272e29;
+  --surface-3: #303832;
+  --border: #353e38;
+  --text: #d3dbd4;
+  --muted: #8a978d;
+  --accent: #8fae96;
+  --accent-2: #b3a57e;
+  --accent-ink: #141915;
+  --ok: #86ad8e;
+  --warn: #c4a768;
+  --danger: #c0807a;
+  --ring-track: #2e3630;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, .45);
+  color-scheme: dark;
+}
+
+[data-theme="paper"] {
+  --bg: #e9e7e1;
+  --bg-grad: none;
+  --surface: #f3f1ec;
+  --surface-2: #ebe8e2;
+  --surface-3: #e1ded6;
+  --border: #d6d2c8;
+  --text: #34322d;
+  --muted: #7a766c;
+  --accent: #5f6e7d;
+  --accent-2: #8a7a63;
+  --accent-ink: #f6f4ef;
+  --ok: #5d8a68;
+  --warn: #a8822f;
+  --danger: #a65a52;
+  --ring-track: #dedad1;
+  --shadow: 0 1px 2px rgba(50, 45, 35, .06);
+  --shadow-lg: 0 18px 48px rgba(50, 45, 35, .16);
+  color-scheme: light;
+}
+
+:is([data-theme="dim"], [data-theme="sage"], [data-theme="paper"]) .btn.primary { box-shadow: none; }
+:is([data-theme="dim"], [data-theme="sage"], [data-theme="paper"]) .card:hover { box-shadow: var(--shadow); }
+:is([data-theme="dim"], [data-theme="sage"], [data-theme="paper"]) .hero { background: var(--surface); }
+:is([data-theme="dim"], [data-theme="sage"], [data-theme="paper"]) .hero::after { display: none; }
+:is([data-theme="dim"], [data-theme="sage"], [data-theme="paper"]) .pulse { animation: none; }
+:is([data-theme="dim"], [data-theme="sage"], [data-theme="paper"]) .loop-led.on::before { background: var(--ok); box-shadow: none; }
+:is([data-theme="dim"], [data-theme="sage"], [data-theme="paper"]) .brand-word { background-image: none; color: var(--text); }
+:is([data-theme="dim"], [data-theme="sage"], [data-theme="paper"]) .empty .big { background: var(--accent); }
+:is([data-theme="dim"], [data-theme="sage"], [data-theme="paper"]) :is(.cat-icon, .row-ic, .cat-opt svg, .cur-type svg, .quick-row .q-name svg, .card-meta .mini-tag, .bar-row .lbl svg, .bar-track i, .big-logo) { filter: saturate(.45); }
+
 /* ---------- Temel ---------- */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow-x: hidden; overflow-x: clip; }

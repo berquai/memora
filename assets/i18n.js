@@ -672,7 +672,10 @@ window.MEMORA_I18N = {
    "dark": "Dark",
    "carbon": "Carbon",
    "sand": "Sand",
-   "ocean": "Ocean"
+   "ocean": "Ocean",
+   "dim": "Dim",
+   "sage": "Sage",
+   "paper": "Paper"
   }
  },
  "tr": {

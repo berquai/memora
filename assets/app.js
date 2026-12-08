@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'Memora', version: '3.6.1', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'Memora', version: '3.7.0', author: 'Berkay Çelik', year: 2026 };
   // Yerel depo anahtarları eski (TakeCar-e) adlarıyla kalır: aynı tarayıcıdaki veriler kaybolmasın
   const LS_KEY = 'takecare.data';
   const CFG = window.MEMORA_CONFIG || {};
@@ -127,6 +127,10 @@
     { id: 'carbon', name: 'Karbon',  p: ['#0a0a0b', '#1b1b1e', '#ff3b30'] },
     { id: 'sand',   name: 'Kum',     p: ['#f4efe6', '#fffcf7', '#c2581b'] },
     { id: 'ocean',  name: 'Okyanus', p: ['#071a24', '#112d3c', '#22c3ff'] },
+    // Sakin temalar: parlama ve neon renk yok, göz yormaz
+    { id: 'dim',    name: 'Loş',     p: ['#1c1d21', '#2a2c31', '#8e9bb4'] },
+    { id: 'sage',   name: 'Adaçayı', p: ['#1a1f1c', '#272e29', '#8fae96'] },
+    { id: 'paper',  name: 'Kâğıt',   p: ['#e9e7e1', '#f3f1ec', '#5f6e7d'] },
   ];
 
   /* ================= Dil (Türkçe / English) =================

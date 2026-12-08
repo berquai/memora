@@ -103,9 +103,11 @@ window.MEMORA_GUIDE = {
       <ul>
         <li>Bir hatırlatıcıyı başkasının da hatırlamasını istiyorsan kartın <b>⋮</b> menüsünden <b>Paylaş</b>’a dokun. Telefonda telefonun kendi paylaşım menüsü açılır: WhatsApp, Mesajlar, Telegram, e-posta…</li>
         <li>Giden mesajda başlık, tarih ve bir bağlantı olur. Karşı taraf bağlantıya dokununca Memora açılır ve hatırlatıcıyı önizler; <b>Ekle</b> ile kendi listesine alır ya da <b>Düzenleyip ekle</b> ile önce değiştirir. Memora’yı daha önce hiç kullanmamış olması sorun değil.</li>
-        <li>Paylaşılanlar: başlık, tür, tarih ve saat, tekrar, yer, ayrıntı, not ve uyarı süresi. <b>Paylaşılmayanlar:</b> tutar, araç, km ve dönem geçmişi. Adet döngüsü kayıtları paylaşılamaz.</li>
-        <li>Araç türündeki bir kaydı paylaşırsan karşı tarafta Araç kategorisinde genel bir hatırlatıcı olarak açılır (onun aracı sende kayıtlı değildir).</li>
-        <li>Gönderilen kopya bağımsızdır: sonradan sen değiştirirsen onunki değişmez. Aynı bağlantı ikinci kez açılırsa uygulama “sende zaten var” diye uyarır.</li>
+        <li>Kaydın tamamı gider: başlık, tür, tarih ve saat, tekrar, yer, ayrıntı, not, uyarı süresi, tutar, km bilgileri ve dönem geçmişi.</li>
+        <li><b>Araç kayıtları:</b> araç (ad, plaka, marka, model, km) de gider. Karşı tarafta aynı araç varsa (aynı kayıt ya da aynı plaka) ona bağlanır, yoksa araçlarına eklenir. Örneğin eşinin aracının muayene, sigorta ve bakım tarihlerini ikiniz de takip edebilirsiniz; her kaydı bir kez paylaşman yeterli.</li>
+        <li><b>Adet döngüsü:</b> döngü ayarları ve önceki adet kayıtları da gider; böylece döngünü başka bir cihazında (ya da Drive senkronu olmayan bir tarayıcıda) aynı geçmişle takip edebilirsin. Bu bilgi kişisel olduğu için bağlantıyı yalnızca güvendiğin yere gönder.</li>
+        <li>Kişisel bir kategorideki kaydı paylaşırsan o kategori de karşı tarafta oluşturulur (aynı adda bir kategori varsa ona girer).</li>
+        <li>Gönderilen kopya bağımsızdır: sonradan sen değiştirirsen (yenileme, km, “Başladı”) onunki değişmez. Sürekli aynı veriyi görmek için iki cihazı aynı Google hesabıyla Drive’a bağlamak daha doğrudur. Aynı bağlantı ikinci kez açılırsa uygulama “sende zaten var” diye uyarır.</li>
         <li>Gizlilik: hatırlatıcının bilgisi bağlantının <b>#</b> işaretinden sonraki kısmındadır; tarayıcı bu kısmı hiçbir sunucuya göndermez. Bilgiyi yalnızca bağlantıyı gönderdiğin kişiler (ve kullandığın mesajlaşma uygulaması) görür.</li>
         <li>Android’de Memora telefona yüklüyse bağlantı genelde doğrudan uygulamada açılır. iPhone’da bağlantılar Safari’de açılır; Safari ile ana ekrandaki uygulamanın depoları ayrıdır, bu yüzden iPhone’da Google Drive senkronunu açık tut ki eklenen hatırlatıcı her yerde görünsün.</li>
         <li>Telefon paylaşım menüsü olmayan tarayıcılarda (çoğu bilgisayar) bağlantı, kopyala düğmesi ve WhatsApp / Telegram / e-posta kısayolları olan küçük bir pencere açılır.</li>
@@ -254,9 +256,11 @@ window.MEMORA_GUIDE = {
       <ul>
         <li>Want someone else to remember something too? Tap <b>Share</b> in the card’s <b>⋮</b> menu. On a phone your phone’s own share menu opens: WhatsApp, Messages, Telegram, email…</li>
         <li>The message contains the title, the date and a link. When the other person taps the link, Memora opens and previews the reminder; <b>Add</b> puts it in their list, <b>Edit and add</b> lets them change it first. It doesn’t matter if they have never used Memora before.</li>
-        <li>Shared: title, type, date and time, repeat, place, details, notes and warning period. <b>Not shared:</b> amount, vehicle, mileage and period history. Menstrual cycle entries cannot be shared.</li>
-        <li>A vehicle-type reminder arrives as a general reminder in the Vehicle category (your car is not registered on their side).</li>
-        <li>The copy they receive is independent: if you change yours later, theirs stays the same. If the same link is opened twice, the app warns “you already have this”.</li>
+        <li>The whole record goes: title, type, date and time, repeat, place, details, notes, warning period, amount, mileage data and period history.</li>
+        <li><b>Vehicle reminders:</b> the vehicle (name, plate, make, model, mileage) goes too. If the other person already has the same vehicle (same record or same plate) the reminder is linked to it; otherwise it is added to their vehicles. For example, you can both follow the inspection, insurance and service dates of your partner’s car; share each reminder once.</li>
+        <li><b>Menstrual cycle:</b> the cycle settings and earlier periods go too, so you can track your cycle on another device (or a browser without Drive sync) with the same history. This is personal information, so only send the link somewhere you trust.</li>
+        <li>If the reminder is in one of your own categories, that category is created on their side too (or matched by name).</li>
+        <li>The copy they receive is independent: if you change yours later (renewal, mileage, “Started”), theirs stays the same. To always see the same data, connecting both devices to Drive with the same Google account is the better way. If the same link is opened twice, the app warns “you already have this”.</li>
         <li>Privacy: the reminder’s data lives in the part of the link after the <b>#</b> sign, which browsers never send to any server. Only the people you send the link to (and the messaging app you use) can see it.</li>
         <li>On Android, if Memora is installed, the link usually opens straight in the app. On iPhone links open in Safari, which keeps its storage separate from the home-screen app, so keep Google Drive sync on to see the added reminder everywhere.</li>
         <li>In browsers without a share menu (most computers) a small window opens with the link, a copy button and WhatsApp / Telegram / email shortcuts.</li>

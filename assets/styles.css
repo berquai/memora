@@ -773,3 +773,4 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 6
 .share-dup { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5;
   background: color-mix(in srgb, var(--warn, #f59e0b) 12%, transparent); color: var(--text); }
 .share-dup svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--warn, #f59e0b); }
+.share-note { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }

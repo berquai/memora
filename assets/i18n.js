@@ -452,7 +452,14 @@ window.MEMORA_I18N = {
    "Sana bir hatırlatıcı gönderildi": "Someone sent you a reminder",
    "Eklersen geri sayım ve uyarılar senin Memora’nda da çalışır. Gönderenin kaydıyla bağı yoktur; sonradan yapılan değişiklikler birbirine yansımaz.": "If you add it, the countdown and warnings work in your Memora too. It is not linked to the sender’s copy; later changes are not reflected either way.",
    "Bu hatırlatıcı sende zaten var: <b>{x}</b>. Yine de eklersen ikinci bir kopya oluşur.": "You already have this reminder: <b>{x}</b>. Adding it again creates a second copy.",
-   "Düzenleyip ekle": "Edit and add"
+   "Düzenleyip ekle": "Edit and add",
+   "Sendeki <b>{x}</b> aracına bağlanacak.": "It will be linked to your vehicle <b>{x}</b>.",
+   "<b>{x}</b> aracı sende yok; eklenince araçlarına da eklenir.": "You don’t have the vehicle <b>{x}</b>; it will be added to your vehicles too.",
+   "<b>{x}</b> kategorisi de eklenecek.": "The category <b>{x}</b> will be added too.",
+   "{n} önceki adet kaydı da gelir.": "{n} earlier periods come with it.",
+   "{n} önceki adet kaydı da gelir.#1": "1 earlier period comes with it.",
+   "{n} önceki dönem kaydı da gelir.": "{n} earlier period records come with it.",
+   "{n} önceki dönem kaydı da gelir.#1": "1 earlier period record comes with it."
   },
   "types": {
    "mtv": {

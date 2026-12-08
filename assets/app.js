@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'Memora', version: '3.5.0', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'Memora', version: '3.5.1', author: 'Berkay Çelik', year: 2026 };
   // Yerel depo anahtarları eski (TakeCar-e) adlarıyla kalır: aynı tarayıcıdaki veriler kaybolmasın
   const LS_KEY = 'takecare.data';
   const CFG = window.MEMORA_CONFIG || {};
@@ -1623,16 +1623,19 @@
   }
   /* ================= Paylaşım ================= */
   // Bağlantı: <uygulama adresi>#s=<base64url(JSON)>. Veri adresin # sonrasında durur; GitHub Pages'e (sunucuya) gönderilmez.
-  // Tutar, araç, km ve dönem geçmişi paylaşılmaz; adet döngüsü hiç paylaşılmaz.
-  const SHARE_KEYS = ['cat', 'title', 'date', 'time', 'place', 'notes', 'detail', 'leadDays', 'auto', 'rep', 'rule', 'anchor', 'category'];
+  // Kaydın tamamı gider: tutar, dönem geçmişi, km, adet geçmişi; araç kaydıysa araç, kişisel kategorideyse kategori de.
+  const SHARE_KEYS = ['cat', 'title', 'date', 'time', 'place', 'notes', 'detail', 'leadDays', 'auto', 'rep', 'rule', 'anchor', 'category',
+    'start', 'cost', 'dot', 'periodKm', 'startKm', 'history', 'cycle'];
+  const VEH_KEYS = ['id', 'name', 'plate', 'brand', 'model', 'year', 'yearlyKm', 'km', 'color', 'kmLog'];
   const b64u = str => { let b = ''; new TextEncoder().encode(str).forEach(c => b += String.fromCharCode(c)); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const unb64u = str => new TextDecoder().decode(Uint8Array.from(atob(str.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
-  const canShare = it => !typeOf(it).cycle;
+  const pick = (o, keys) => { const r = {}; for (const k of keys) { const v = o[k]; if (v !== '' && v != null && v !== false && !(Array.isArray(v) && !v.length)) r[k] = v; } return r; };
   function sharePayload(it) {
-    const ty = typeOf(it), o = { s: 1, id: it.id };
-    for (const k of SHARE_KEYS) { const v = it[k]; if (v !== '' && v != null && v !== false) o[k] = v; }
-    if (o.category && !GROUPS[o.category]) delete o.category;          // kişisel kategori karşı tarafta yok
-    if (ty.car) { o.cat = 'g_diger'; o.title = it.title || ty.name; o.category = 'arac'; }   // karşı tarafta bu araç yok
+    const o = { s: 1, id: it.id, ...pick(it, SHARE_KEYS) };
+    const v = typeOf(it).car && vehicleById(it.vehicleId);
+    if (v) o.veh = pick({ ...v, kmLog: (v.kmLog || []).slice(-50) }, VEH_KEYS);
+    const c = o.category && !GROUPS[o.category] && catById(o.category);
+    if (c) o.kcat = { id: c.id, name: c.name, color: c.color, icon: c.icon };
     return o;
   }
   function shareUrl(it) {
@@ -1640,7 +1643,7 @@
     return base + '#s=' + b64u(JSON.stringify(sharePayload(it)));
   }
   async function shareItem(id) {
-    const it = itemById(id); if (!it || !canShare(it)) return;
+    const it = itemById(id); if (!it) return;
     const ty = typeOf(it), ev = evalItem(it), name = it.title || ty.name, url = shareUrl(it);
     const when = ev.due ? fmtDate(ev.due) + (it.time ? ' ' + it.time : '') : '';
     const text = `${ty.emoji || '🔔'} ${name}${when ? ' — ' + when : ''}\n${t('Memora’da hatırlatıcı olarak eklemek için bağlantıya dokun:')}`;
@@ -1672,39 +1675,93 @@
       ov.remove();
     });
   }
-  /** Gelen bağlantıdaki veriyi doğrulayıp yeni (henüz kaydedilmemiş) bir hatırlatıcıya çevirir. */
+  /* Gelen veri doğrulanır: yalnızca bilinen alanlar, tür ve uzunluk sınırıyla alınır. */
+  const sStr = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+  const sIso = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseISO(v)) ? v : '';
+  const sNum = (v, max) => { const n = num(v); return n != null && n >= 0 && n <= max ? n : ''; };
+  const sId = v => typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : '';
+  const sColor = v => typeof v === 'string' && /^#[0-9a-f]{3,8}$/i.test(v) ? v : '';
+  function sharedVehicle(p) {
+    if (!p || typeof p !== 'object') return null;
+    const v = {
+      id: sId(p.id) || uid(), name: sStr(p.name, 60), plate: sStr(p.plate, 20), brand: sStr(p.brand, 40), model: sStr(p.model, 40),
+      year: sNum(p.year, 2100), yearlyKm: sNum(p.yearlyKm, 500000), km: sNum(p.km, 5000000) || 0,
+      color: sColor(p.color) || VCOLORS[S.data.vehicles.length % VCOLORS.length],
+      kmLog: (Array.isArray(p.kmLog) ? p.kmLog : []).slice(-50).map(x => x && sIso(x.date) && sNum(x.km, 5000000) !== '' ? { date: x.date, km: +x.km } : null).filter(Boolean),
+    };
+    if (!v.name) v.name = v.plate || t('Araç {n}', { n: S.data.vehicles.length + 1 });
+    return v;
+  }
+  /** Bu kişide aynı araç var mı? Önce kimlik, sonra plaka. */
+  const plateKey = s => String(s || '').replace(/\s+/g, '').toLocaleUpperCase('tr');
+  const matchVehicle = v => vehicleById(v.id) || (v.plate && S.data.vehicles.find(x => plateKey(x.plate) === plateKey(v.plate))) || null;
+  const matchCategory = c => S.data.categories.find(x => x.id === c.id) || S.data.categories.find(x => x.name.toLocaleLowerCase('tr') === c.name.toLocaleLowerCase('tr')) || null;
+  /** Gelen bağlantıyı { it, veh, kcat } yapar; it henüz kaydedilmemiş yeni bir hatırlatıcıdır. */
   function sharedToItem(p) {
     if (!p || typeof p !== 'object' || p.s !== 1) return null;
-    const str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
-    const iso = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseISO(v)) ? v : '';
-    const ty0 = TYPES[p.cat];
-    const cat = ty0 && !ty0.car && !ty0.cycle ? p.cat : 'g_diger';
-    const it = newItem(cat), lead = num(p.leadDays), n = Math.round(+(p.rep && p.rep.n));
+    const veh = sharedVehicle(p.veh);
+    let cat = TYPES[p.cat] ? p.cat : 'g_diger';
+    if (TYPES[cat].car && !veh) cat = 'g_diger';                 // araçsız araç kaydı: genel hatırlatıcı
+    const ty = TYPES[cat], it = newItem(cat), n = Math.round(+(p.rep && p.rep.n));
+    const kc = p.kcat && typeof p.kcat === 'object' && sStr(p.kcat.name, 40)
+      ? { id: sId(p.kcat.id) || 'k_' + uid(), name: sStr(p.kcat.name, 40), color: sColor(p.kcat.color) || CAT_COLORS[0], icon: CAT_ICONS.includes(p.kcat.icon) ? p.kcat.icon : 'i-tag' } : null;
     Object.assign(it, {
-      title: str(p.title, 120), date: iso(p.date), time: typeof p.time === 'string' && /^\d{2}:\d{2}$/.test(p.time) ? p.time : '',
-      place: str(p.place, 200), notes: str(p.notes, 1000), detail: str(p.detail, 200),
-      leadDays: lead != null && lead >= 0 && lead <= 365 ? Math.round(lead) : '',
-      auto: !!p.auto, rule: typeof p.rule === 'string' && /^\d{1,2}:-?\d:\d$/.test(p.rule) ? p.rule : '',
-      category: GROUPS[p.category] && p.category !== TYPES[cat].group ? p.category : '',
-      shareId: str(p.id, 40),
+      title: sStr(p.title, 120) || (TYPES[p.cat]?.car && !ty.car ? TYPES[p.cat].name : ''),
+      date: sIso(p.date), time: typeof p.time === 'string' && /^\d{2}:\d{2}$/.test(p.time) ? p.time : '',
+      place: sStr(p.place, 200), notes: sStr(p.notes, 1000), detail: sStr(p.detail, 200), dot: sStr(p.dot, 20),
+      leadDays: sNum(p.leadDays, 365), auto: !!p.auto, rule: typeof p.rule === 'string' && /^\d{1,2}:-?\d:\d$/.test(p.rule) ? p.rule : '',
+      category: kc ? kc.id : GROUPS[p.category] && p.category !== ty.group ? p.category : (TYPES[p.cat]?.car && !ty.car ? 'arac' : ''),
+      start: ty.car ? sIso(p.start) || it.start : '', cost: sNum(p.cost, 1e9),
+      periodKm: ty.usesKm ? sNum(p.periodKm, 1000000) : '', startKm: ty.usesKm ? sNum(p.startKm, 5000000) : '',
+      vehicleId: ty.car ? veh.id : '', shareId: sId(p.id),
+      history: (Array.isArray(p.history) ? p.history : []).slice(-200).map(h => h && typeof h === 'object' && sIso(h.start) ? {
+        start: h.start, ...(sIso(h.due) ? { due: h.due } : {}), ...(sNum(h.cost, 1e9) !== '' ? { cost: +h.cost } : {}), ...(sNum(h.km, 5000000) !== '' ? { km: +h.km } : {}),
+        ...(sStr(h.detail, 200) ? { detail: sStr(h.detail, 200) } : {}), closedAt: sIso(h.closedAt) || h.start } : null).filter(Boolean),
     });
     if (p.rep && UNIT[p.rep.u] && n > 0 && n < 1000) it.rep = { n, u: p.rep.u };
-    const a = iso(p.anchor); if (a) it.anchor = a;
-    return it.date ? it : null;
+    const a = sIso(p.anchor); if (a) it.anchor = a;
+    if (ty.cycle) { const c = p.cycle || {}; it.cycle = { dur: clamp(Math.round(+c.dur || 5), 1, 15), fert: c.fert !== false, avg: c.avg !== false }; it.auto = true; it.rep = { n: clamp(it.rep.n, CYC_MIN, CYC_MAX), u: 'd' }; }
+    if (!it.date && !(+it.periodKm > 0)) return null;
+    return { it, veh: ty.car ? veh : null, kcat: kc };
   }
   function readSharedLink() {
     const m = /^#s=([\w-]+)/.exec(location.hash); if (!m) return;
     history.replaceState(null, '', location.pathname + location.search);
-    let it = null;
-    try { it = sharedToItem(JSON.parse(unb64u(m[1]))); } catch { }
-    if (!it) { toast(t('Paylaşılan bağlantı okunamadı; eksik ya da bozuk olabilir.'), { warn: true }); return; }
-    openSharedPreview(it);
+    let sh = null;
+    try { sh = sharedToItem(JSON.parse(unb64u(m[1]))); } catch { }
+    if (!sh) { toast(t('Paylaşılan bağlantı okunamadı; eksik ya da bozuk olabilir.'), { warn: true }); return; }
+    openSharedPreview(sh);
   }
-  function openSharedPreview(it) {
+  /** Araç ve kişisel kategoriyi bu kişinin verisine bağlar (varsa eşleştirir, yoksa ekler). */
+  function attachShared({ it, veh, kcat }) {
+    if (veh) {
+      const m = matchVehicle(veh);
+      if (m) { it.vehicleId = m.id; if (+veh.km > +(m.km || 0)) { m.km = veh.km; m.kmLog = [...(m.kmLog || []), { date: toISO(today()), km: veh.km }]; } }
+      else { if (vehicleById(veh.id)) veh.id = uid(); S.data.vehicles.push(veh); it.vehicleId = veh.id; }
+    }
+    if (kcat) {
+      const m = matchCategory(kcat);
+      if (m) it.category = m.id; else { if (catById(kcat.id)) kcat.id = 'k_' + uid(); S.data.categories.push(kcat); it.category = kcat.id; }
+    }
+  }
+  function openSharedPreview(sh) {
+    const { it, veh, kcat } = sh;
     closeModal(); $$('.overlay.share-in').forEach(x => x.remove());
     const mine = it.shareId && S.data.items.find(x => x.id === it.shareId || x.shareId === it.shareId);
+    const vm = veh && matchVehicle(veh), cm = kcat && matchCategory(kcat);
+    // Önizlemede araç ve kategori görünsün diye geçici olarak eklenip hemen çıkarılır (kaydedilmez)
+    const tmpV = veh && !vm ? (S.data.vehicles.push(veh), veh) : null, tmpC = kcat && !cm ? (S.data.categories.push(kcat), kcat) : null;
+    const prevV = it.vehicleId, prevC = it.category;
+    if (vm) it.vehicleId = vm.id; if (cm) it.category = cm.id;
+    let card; try { card = cardHTML({ it, ev: evalItem(it) }, 0); }
+    finally { if (tmpV) S.data.vehicles.splice(S.data.vehicles.indexOf(tmpV), 1); if (tmpC) S.data.categories.splice(S.data.categories.indexOf(tmpC), 1); it.vehicleId = prevV; it.category = prevC; }
+    const notes = [];
+    if (veh) notes.push(vm ? t('Sendeki <b>{x}</b> aracına bağlanacak.', { x: esc(vLabel(vm)) }) : t('<b>{x}</b> aracı sende yok; eklenince araçlarına da eklenir.', { x: esc(vLabel(veh)) }));
+    if (kcat && !cm) notes.push(t('<b>{x}</b> kategorisi de eklenecek.', { x: esc(kcat.name) }));
+    if (it.history.length) notes.push(typeOf(it).cycle ? t('{n} önceki adet kaydı da gelir.', { n: it.history.length }) : t('{n} önceki dönem kaydı da gelir.', { n: it.history.length }));
     const ov = subModal(t('Sana bir hatırlatıcı gönderildi'), `<p style="margin:0 0 12px;color:var(--muted);line-height:1.55">${t('Eklersen geri sayım ve uyarılar senin Memora’nda da çalışır. Gönderenin kaydıyla bağı yoktur; sonradan yapılan değişiklikler birbirine yansımaz.')}</p>
-      <div class="share-preview">${cardHTML({ it, ev: evalItem(it) }, 0)}</div>
+      <div class="share-preview">${card}</div>
+      ${notes.length ? `<p class="share-note">${notes.join(' ')}</p>` : ''}
       ${mine ? `<p class="share-dup">${icon('i-alert')}<span>${t('Bu hatırlatıcı sende zaten var: <b>{x}</b>. Yine de eklersen ikinci bir kopya oluşur.', { x: esc(mine.title || typeOf(mine).name) })}</span></p>` : ''}`,
       `<button class="btn" data-r="0">${t('Vazgeç')}</button><button class="btn" data-r="edit">${icon('i-edit')}${t('Düzenleyip ekle')}</button><button class="btn primary" data-r="add">${icon('i-plus')}${t('Ekle')}</button>`, 520);
     ov.classList.add('share-in');
@@ -1714,12 +1771,14 @@
       const b = e.target.closest('[data-r]'); if (!b && e.target !== ov) return;
       ov.remove();
       const r = b ? b.dataset.r : '0';
+      if (r === '0') return;
+      attachShared(sh);                 // formda araç / kategori seçili gelsin diye "Düzenleyip ekle"de de önce bağlanır
       if (r === 'add') {
         S.data.items.push(it); save();
         if (S.view.mod !== 'active') S.view.mod = 'active';
         render();
         toast(evalItem(it).past ? t('Kaydedildi — tarihi geçtiği için Geçmiş’te') : t('Hatırlatıcı eklendi'));
-      } else if (r === 'edit') openForm(it, { asNew: true });
+      } else { if (veh || kcat) save(); openForm(it, { asNew: true }); }
     });
   }
   addEventListener('hashchange', readSharedLink);
@@ -2037,7 +2096,7 @@
     if (ty.cycle) items.push({ icon: 'i-check', label: t('Adet başladı'), run: () => cycleStart(id) }, { icon: 'i-history', label: t('Adet geçmişi'), run: () => openCycleHistory(id) });
     items.push(
       ...(ty.cycle ? [] : [{ icon: 'i-refresh', label: loop ? t('Tekrarı kapat') : t('Tekrarı aç'), run: () => toggleLoop(id) }]),
-      ...(canShare(it) ? [{ icon: 'i-share', label: t('Paylaş'), run: () => shareItem(id) }] : []),
+      { icon: 'i-share', label: t('Paylaş'), run: () => shareItem(id) },
       { icon: 'i-cal', label: t("Google Takvim'e ekle"), run: () => openGcal(id) },
       { icon: 'i-download', label: t('.ics dosyası indir'), run: () => exportIcs([it], `memora-${it.cat}.ics`) },
       { icon: 'i-edit', label: t('Düzenle'), run: () => openForm(it) },

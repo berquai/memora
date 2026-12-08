@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'Memora', version: '3.6.0', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'Memora', version: '3.6.1', author: 'Berkay Çelik', year: 2026 };
   // Yerel depo anahtarları eski (TakeCar-e) adlarıyla kalır: aynı tarayıcıdaki veriler kaybolmasın
   const LS_KEY = 'takecare.data';
   const CFG = window.MEMORA_CONFIG || {};
@@ -499,8 +499,7 @@
         <button class="btn primary" data-act="new">${icon('i-plus')}${t('Yeni hatırlatıcı')}</button>
         <button class="btn" data-act="import-json">${icon('i-upload')}${t('Yedekten yükle')}</button>
         <button class="btn" data-act="guide">${icon('i-book')}${t('Kullanım kılavuzu')}</button>
-      </div>
-      ${showMoveLink() ? `<p class="move-hint">${t('Memora’yı daha önce <b>berquai.github.io/memora</b> adresinde kullandıysan:')} <a href="${MOVE_PAGE}">${t('Verilerimi eski adresten taşı')}</a></p>` : ''}</div>`;
+      </div></div>`;
   }
 
   function catsBarHTML() {
@@ -1782,7 +1781,7 @@
       } else { if (veh || kcat) save(); openForm(it, { asNew: true }); }
     });
   }
-  addEventListener('hashchange', () => { readSharedLink(); readMoveLink(); });
+  addEventListener('hashchange', readSharedLink);
 
   function icsEsc(s) { return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
   function buildIcs(items) {
@@ -1922,27 +1921,6 @@
     return true;
   }
 
-  /* ================= Adres taşıma ================= */
-  // 3.6.0: uygulama berquai.github.io/memora → memora.berkaycelik.net adresine taşındı. Tarayıcılar veriyi adrese göre ayrı tutar;
-  // eski adreste kalan taşıma sayfası (berquai.github.io/memora-tasi, aynı köken) cihazdaki veriyi okuyup #move= ile buraya getirir.
-  // Veri adresin # sonrasında taşınır; hiçbir sunucuya gönderilmez.
-  const OLD_ORIGIN = 'https://berquai.github.io';
-  const MOVE_PAGE = OLD_ORIGIN + '/memora-tasi/';
-  const showMoveLink = () => IS_WEB && location.origin !== OLD_ORIGIN;
-  async function decodeMove(str) {
-    const bin = Uint8Array.from(atob(str.slice(1).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-    if (str[0] === 'j') return JSON.parse(new TextDecoder().decode(bin));
-    if (str[0] === 'z') return JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
-    throw new Error('format');
-  }
-  async function readMoveLink() {
-    const m = /^#move=([\w-]+)/.exec(location.hash); if (!m) return;
-    history.replaceState(null, '', location.pathname + location.search);
-    let fd = null; try { fd = await decodeMove(m[1]); } catch { }
-    if (!fd || !Array.isArray(fd.items)) { toast(t('Taşıma bağlantısı okunamadı; eski adresteki taşıma sayfasını yeniden aç.'), { warn: true }); return; }
-    await mergeIncoming(fd, 'Eski adresteki Memora’dan <b>{x}</b> geldi.', 'takecare.backup.move');
-  }
-
   function importJson() {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
     inp.onchange = async () => {
@@ -2011,7 +1989,6 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn sm" data-s="export">${icon('i-download')}${t('Dışa aktar (yedek indir)')}</button>
         <button class="btn sm" data-s="import">${icon('i-upload')}${t('İçe aktar (yedekten yükle)')}</button>
-        ${showMoveLink() ? `<a class="btn sm" href="${MOVE_PAGE}">${icon('i-refresh')}${t('Eski adresten taşı')}</a>` : ''}
       </div>
 
       <div class="sub-h">${t('Bildirimler')}</div>
@@ -2199,7 +2176,6 @@
     paintSync();
     receiveHandoff();
     readSharedLink();
-    readMoveLink();
     if (IS_WEB && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e));
     setInterval(tick, 1000);
     setInterval(() => checkReminders(true), 3600 * 1000);

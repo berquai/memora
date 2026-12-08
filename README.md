@@ -19,7 +19,6 @@ Uygulamanın sunucusu yoktur: her kullanıcının verisi **kendi Google Drive'ı
 - **Uygulama:** <https://memora.berkaycelik.net/> (8 Aralık 2026'ya kadar `berquai.github.io/memora`; eski adres buraya yönlenir)
 - **Kod:** <https://github.com/berquai/memora> (7 Aralık 2026'ya kadar `berquai/take-care`)
 - **Gizlilik:** <https://memora.berkaycelik.net/gizlilik.html>
-- **Eski adresten veri taşıma:** <https://berquai.github.io/memora-tasi/> (repo `berquai/memora-tasi`)
 - **Google Cloud projesi:** `take-care-2b3da` (görünen adı *take-care*; proje kimliği değiştirilemez)
 
 ## Dosyalar
@@ -46,7 +45,8 @@ Her hatırlatıcı tek tiptir: `cat` (tür), `category` (boşsa türün kategori
 
 ## Alan adı (8 Aralık 2026)
 - `memora.berkaycelik.net`: Cloudflare DNS'te `CNAME memora → berquai.github.io`, **DNS only** (proxy kapalı; açılırsa GitHub sertifika alamaz). Repoda `CNAME` dosyası, Pages ayarında özel alan adı ve **Enforce HTTPS**.
-- Tarayıcılar veriyi adrese (kökene) göre ayrı tuttuğundan eski adresteki yerel veri yeni adreste görünmez. Drive'a bağlı olanlar yeni adreste yeniden bağlanır. Yalnızca cihazda veri tutanlar için `berquai.github.io/memora-tasi` sayfası (eski kökende) veriyi okuyup `#move=` ile yeni adrese getirir; uygulama onay alıp birleştirir. Karşılama ekranında ve Ayarlar → Manuel yedek'te bağlantısı var.
+- GitHub'da `berkaycelik.net` doğrulanmış alan adı (Cloudflare'de `_github-pages-challenge-berquai` TXT kaydı; silinmemeli).
+- Tarayıcılar veriyi adrese göre ayrı tuttuğundan eski adresteki yerel veri yeni adreste görünmez; eski adresi kullanan olmadığı için taşıma sayfası kaldırıldı. Drive'a bağlı olanlar yeni adreste yeniden bağlanır.
 - Telefona yüklü eski uygulama eski adrese bağlıdır; yeni adresten yeniden yüklenmeli.
 
 ## Neden Firestore değil de Google Drive?

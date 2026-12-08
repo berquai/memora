@@ -774,5 +774,3 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 6
   background: color-mix(in srgb, var(--warn, #f59e0b) 12%, transparent); color: var(--text); }
 .share-dup svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--warn, #f59e0b); }
 .share-note { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
-.move-hint { margin: 18px auto 0; max-width: 520px; font-size: 13px; color: var(--muted); line-height: 1.6; }
-.move-hint a { color: var(--accent); font-weight: 600; }

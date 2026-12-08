@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'Memora', version: '3.3.0', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'Memora', version: '3.3.1', author: 'Berkay Çelik', year: 2026 };
   // Yerel depo anahtarları eski (TakeCar-e) adlarıyla kalır: aynı tarayıcıdaki veriler kaybolmasın
   const LS_KEY = 'takecare.data';
   const CFG = window.MEMORA_CONFIG || {};
@@ -408,7 +408,8 @@
   }
   function paintTabs() {
     const all = withEv(S.data.items);
-    const counts = { active: all.filter(x => !x.ev.past && x.ev.status === 'danger').length, cats: 0, past: all.filter(x => x.ev.past).length };
+    // Yalnızca Aktif'te rozet: acil hatırlatıcı sayısı. Geçmiş sayısı bildirim gibi görünüp göze takıldığı için gösterilmez.
+    const counts = { active: all.filter(x => !x.ev.past && x.ev.status === 'danger').length, cats: 0, past: 0 };
     $$('#tabs [data-v]').forEach(b => {
       const m = b.dataset.v;
       b.classList.toggle('active', m === S.view.mod);

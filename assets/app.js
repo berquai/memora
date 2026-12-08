@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'Memora', version: '3.4.0', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'Memora', version: '3.5.0', author: 'Berkay Çelik', year: 2026 };
   // Yerel depo anahtarları eski (TakeCar-e) adlarıyla kalır: aynı tarayıcıdaki veriler kaybolmasın
   const LS_KEY = 'takecare.data';
   const CFG = window.MEMORA_CONFIG || {};
@@ -139,6 +139,7 @@
   function t(s, v) {
     // "bağlam|metin" anahtarları aynı Türkçe sözcüğün farklı çevirileri içindir (ör. cd|Saat → Hours, Saat → Time)
     let r = s.replace(/^[a-z]+\|/, '');
+    if (LANG === 'tr') { const k = I18N.tr?.s?.[s]; if (k != null) r = k; }   // uzun paragraflar anahtarla tutulur (WELCOME_P vb.)
     if (LANG === 'en') { const d = I18N.en?.s || {}, e = (v && +v.n === 1 && d[s + '#1']) || d[s]; if (e != null) r = e; else MISSING.add(s); }   // '#1': İngilizce tekil biçim
     return v ? r.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '') : r;
   }
@@ -861,7 +862,7 @@
 
   /* ================= Hatırlatıcı formu (tüm türler için tek pencere) ================= */
   function openForm(item, opts = {}) {
-    const isNew = !item;
+    const isNew = !item, fresh = isNew || !!opts.asNew;   // asNew: paylaşımdan gelen, henüz eklenmemiş kayıt
     const ctx = opts.category || (S.view.mod === 'cats' ? S.view.cat : '');
     const type0 = opts.type || (GROUPS[ctx] ? firstTypeOf(ctx) : 'g_diger');
     const it = item ? clone(item) : newItem(type0);
@@ -918,12 +919,12 @@
         <div class="field"><label>${t('Kategori')}</label><select id="f-cat"></select></div>
         <div class="field full"><label>${t('Not')} <span class="muted">${t('(isteğe bağlı)')}</span></label><textarea id="f-notes" rows="2">${esc(it.notes)}</textarea></div>
       </form>`;
-    const foot = `${isNew ? '' : `<button class="btn danger left" id="f-del">${icon('i-trash')}${t('Sil')}</button>`}
+    const foot = `${fresh ? '' : `<button class="btn danger left" id="f-del">${icon('i-trash')}${t('Sil')}</button>`}
       <button class="btn hide-m" data-close>${t('Vazgeç')}</button>
       <button class="btn" id="f-save-cal">${icon('i-cal')}${t('Kaydet + Takvim')}</button>
       <button class="btn primary" id="f-save">${icon('i-check')}${t('Kaydet')}</button>`;
     openModal({
-      title: isNew ? t('Yeni hatırlatıcı') : t('Hatırlatıcıyı düzenle'), body, foot, wide: true,
+      title: fresh ? t('Yeni hatırlatıcı') : t('Hatırlatıcıyı düzenle'), body, foot, wide: true,
       onMount(ov) {
         const g = id => $('#' + id, ov);
         const fillCats = () => {
@@ -1132,7 +1133,7 @@
           if (i < 0) S.data.items.push(o); else S.data.items[i] = o;
           save(); closeModal(); render();
           const ev = evalItem(o);
-          toast(ev.past ? t('Kaydedildi — tarihi geçtiği için Geçmiş’te') : isNew ? t('Hatırlatıcı eklendi') : t('Hatırlatıcı güncellendi'));
+          toast(ev.past ? t('Kaydedildi — tarihi geçtiği için Geçmiş’te') : fresh ? t('Hatırlatıcı eklendi') : t('Hatırlatıcı güncellendi'));
           if (cal) openGcal(o.id);
         };
         g('f-save').addEventListener('click', () => doSave(false));
@@ -1620,6 +1621,109 @@
       + (g.rrule ? '&recur=' + encodeURIComponent(g.rrule) : '');
     window.open(url, '_blank', 'noopener');
   }
+  /* ================= Paylaşım ================= */
+  // Bağlantı: <uygulama adresi>#s=<base64url(JSON)>. Veri adresin # sonrasında durur; GitHub Pages'e (sunucuya) gönderilmez.
+  // Tutar, araç, km ve dönem geçmişi paylaşılmaz; adet döngüsü hiç paylaşılmaz.
+  const SHARE_KEYS = ['cat', 'title', 'date', 'time', 'place', 'notes', 'detail', 'leadDays', 'auto', 'rep', 'rule', 'anchor', 'category'];
+  const b64u = str => { let b = ''; new TextEncoder().encode(str).forEach(c => b += String.fromCharCode(c)); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const unb64u = str => new TextDecoder().decode(Uint8Array.from(atob(str.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+  const canShare = it => !typeOf(it).cycle;
+  function sharePayload(it) {
+    const ty = typeOf(it), o = { s: 1, id: it.id };
+    for (const k of SHARE_KEYS) { const v = it[k]; if (v !== '' && v != null && v !== false) o[k] = v; }
+    if (o.category && !GROUPS[o.category]) delete o.category;          // kişisel kategori karşı tarafta yok
+    if (ty.car) { o.cat = 'g_diger'; o.title = it.title || ty.name; o.category = 'arac'; }   // karşı tarafta bu araç yok
+    return o;
+  }
+  function shareUrl(it) {
+    const base = IS_WEB ? location.origin + location.pathname : (CFG.onlineUrl || '');
+    return base + '#s=' + b64u(JSON.stringify(sharePayload(it)));
+  }
+  async function shareItem(id) {
+    const it = itemById(id); if (!it || !canShare(it)) return;
+    const ty = typeOf(it), ev = evalItem(it), name = it.title || ty.name, url = shareUrl(it);
+    const when = ev.due ? fmtDate(ev.due) + (it.time ? ' ' + it.time : '') : '';
+    const text = `${ty.emoji || '🔔'} ${name}${when ? ' — ' + when : ''}\n${t('Memora’da hatırlatıcı olarak eklemek için bağlantıya dokun:')}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: name, text, url }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    shareFallback(name, text, url);
+  }
+  /** Paylaşım menüsü olmayan tarayıcılar (çoğu masaüstü) için: bağlantı + WhatsApp / Telegram / e-posta. */
+  function shareFallback(name, text, url) {
+    const full = text + '\n' + url, enc = encodeURIComponent;
+    const ov = subModal(t('Paylaş'), `<p style="margin:0 0 12px;color:var(--muted);line-height:1.55">${t('Bağlantıyı gönder; açan kişi hatırlatıcıyı tek dokunuşla kendi Memora’sına ekleyebilir.')}</p>
+      <input type="text" class="share-url" readonly value="${esc(url)}">
+      <div class="share-targets">
+        <a class="btn" href="https://wa.me/?text=${enc(full)}" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="btn" href="https://t.me/share/url?url=${enc(url)}&text=${enc(text)}" target="_blank" rel="noopener">Telegram</a>
+        <a class="btn" href="mailto:?subject=${enc(name)}&body=${enc(full)}">${t('E-posta')}</a>
+      </div>`,
+      `<button class="btn" data-r="0">${t('Kapat')}</button><button class="btn primary" data-r="copy">${icon('i-file')}${t('Bağlantıyı kopyala')}</button>`, 460);
+    const inp = $('.share-url', ov); inp.addEventListener('focus', () => inp.select());
+    ov.addEventListener('click', async e => {
+      if (e.target.closest('.share-targets a')) { setTimeout(() => ov.remove(), 0); return; }
+      const b = e.target.closest('[data-r]'); if (!b && e.target !== ov) return;
+      if (b && b.dataset.r === 'copy') {
+        try { await navigator.clipboard.writeText(url); } catch { inp.select(); document.execCommand('copy'); }
+        toast(t('Bağlantı kopyalandı'));
+      }
+      ov.remove();
+    });
+  }
+  /** Gelen bağlantıdaki veriyi doğrulayıp yeni (henüz kaydedilmemiş) bir hatırlatıcıya çevirir. */
+  function sharedToItem(p) {
+    if (!p || typeof p !== 'object' || p.s !== 1) return null;
+    const str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+    const iso = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseISO(v)) ? v : '';
+    const ty0 = TYPES[p.cat];
+    const cat = ty0 && !ty0.car && !ty0.cycle ? p.cat : 'g_diger';
+    const it = newItem(cat), lead = num(p.leadDays), n = Math.round(+(p.rep && p.rep.n));
+    Object.assign(it, {
+      title: str(p.title, 120), date: iso(p.date), time: typeof p.time === 'string' && /^\d{2}:\d{2}$/.test(p.time) ? p.time : '',
+      place: str(p.place, 200), notes: str(p.notes, 1000), detail: str(p.detail, 200),
+      leadDays: lead != null && lead >= 0 && lead <= 365 ? Math.round(lead) : '',
+      auto: !!p.auto, rule: typeof p.rule === 'string' && /^\d{1,2}:-?\d:\d$/.test(p.rule) ? p.rule : '',
+      category: GROUPS[p.category] && p.category !== TYPES[cat].group ? p.category : '',
+      shareId: str(p.id, 40),
+    });
+    if (p.rep && UNIT[p.rep.u] && n > 0 && n < 1000) it.rep = { n, u: p.rep.u };
+    const a = iso(p.anchor); if (a) it.anchor = a;
+    return it.date ? it : null;
+  }
+  function readSharedLink() {
+    const m = /^#s=([\w-]+)/.exec(location.hash); if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    let it = null;
+    try { it = sharedToItem(JSON.parse(unb64u(m[1]))); } catch { }
+    if (!it) { toast(t('Paylaşılan bağlantı okunamadı; eksik ya da bozuk olabilir.'), { warn: true }); return; }
+    openSharedPreview(it);
+  }
+  function openSharedPreview(it) {
+    closeModal(); $$('.overlay.share-in').forEach(x => x.remove());
+    const mine = it.shareId && S.data.items.find(x => x.id === it.shareId || x.shareId === it.shareId);
+    const ov = subModal(t('Sana bir hatırlatıcı gönderildi'), `<p style="margin:0 0 12px;color:var(--muted);line-height:1.55">${t('Eklersen geri sayım ve uyarılar senin Memora’nda da çalışır. Gönderenin kaydıyla bağı yoktur; sonradan yapılan değişiklikler birbirine yansımaz.')}</p>
+      <div class="share-preview">${cardHTML({ it, ev: evalItem(it) }, 0)}</div>
+      ${mine ? `<p class="share-dup">${icon('i-alert')}<span>${t('Bu hatırlatıcı sende zaten var: <b>{x}</b>. Yine de eklersen ikinci bir kopya oluşur.', { x: esc(mine.title || typeOf(mine).name) })}</span></p>` : ''}`,
+      `<button class="btn" data-r="0">${t('Vazgeç')}</button><button class="btn" data-r="edit">${icon('i-edit')}${t('Düzenleyip ekle')}</button><button class="btn primary" data-r="add">${icon('i-plus')}${t('Ekle')}</button>`, 520);
+    ov.classList.add('share-in');
+    $('.modal-foot', ov).style.flexWrap = 'wrap';
+    $('[data-r="add"]', ov).focus();
+    ov.addEventListener('click', e => {
+      const b = e.target.closest('[data-r]'); if (!b && e.target !== ov) return;
+      ov.remove();
+      const r = b ? b.dataset.r : '0';
+      if (r === 'add') {
+        S.data.items.push(it); save();
+        if (S.view.mod !== 'active') S.view.mod = 'active';
+        render();
+        toast(evalItem(it).past ? t('Kaydedildi — tarihi geçtiği için Geçmiş’te') : t('Hatırlatıcı eklendi'));
+      } else if (r === 'edit') openForm(it, { asNew: true });
+    });
+  }
+  addEventListener('hashchange', readSharedLink);
+
   function icsEsc(s) { return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
   function buildIcs(items) {
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
@@ -1933,6 +2037,7 @@
     if (ty.cycle) items.push({ icon: 'i-check', label: t('Adet başladı'), run: () => cycleStart(id) }, { icon: 'i-history', label: t('Adet geçmişi'), run: () => openCycleHistory(id) });
     items.push(
       ...(ty.cycle ? [] : [{ icon: 'i-refresh', label: loop ? t('Tekrarı kapat') : t('Tekrarı aç'), run: () => toggleLoop(id) }]),
+      ...(canShare(it) ? [{ icon: 'i-share', label: t('Paylaş'), run: () => shareItem(id) }] : []),
       { icon: 'i-cal', label: t("Google Takvim'e ekle"), run: () => openGcal(id) },
       { icon: 'i-download', label: t('.ics dosyası indir'), run: () => exportIcs([it], `memora-${it.cat}.ics`) },
       { icon: 'i-edit', label: t('Düzenle'), run: () => openForm(it) },
@@ -2003,6 +2108,7 @@
     render();
     paintSync();
     receiveHandoff();
+    readSharedLink();
     if (IS_WEB && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e));
     setInterval(tick, 1000);
     setInterval(() => checkReminders(true), 3600 * 1000);

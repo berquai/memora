@@ -4,7 +4,7 @@
  * Google (giriş ve Drive) isteklerine hiç dokunulmaz; çevrimdışıyken eşitleme bekler,
  * bağlantı gelince sync.js kendisi gönderir.
  */
-const CACHE = 'memora-v7';
+const CACHE = 'memora-v8';
 const SHELL = ['./', 'index.html', 'gizlilik.html', 'manifest.webmanifest', 'assets/styles.css', 'assets/config.js', 'assets/i18n.js', 'assets/guide.js', 'assets/app.js', 'assets/sync.js', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/apple-touch-icon.png', 'assets/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

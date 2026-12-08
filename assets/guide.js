@@ -99,6 +99,17 @@ window.MEMORA_GUIDE = {
         <li>Ayarlar → <b>Bildirimler</b>’den tarayıcı bildirimine izin verirsen uygulama açıldığında günde bir kez özet bildirim gelir.</li>
         <li>Uygulama kapalıyken de bildirim almak için hatırlatıcıları Google Takvim’e ekle (sonraki bölüm).</li>
       </ul>` },
+    { icon: 'i-share', title: 'Paylaşma', html: `
+      <ul>
+        <li>Bir hatırlatıcıyı başkasının da hatırlamasını istiyorsan kartın <b>⋮</b> menüsünden <b>Paylaş</b>’a dokun. Telefonda telefonun kendi paylaşım menüsü açılır: WhatsApp, Mesajlar, Telegram, e-posta…</li>
+        <li>Giden mesajda başlık, tarih ve bir bağlantı olur. Karşı taraf bağlantıya dokununca Memora açılır ve hatırlatıcıyı önizler; <b>Ekle</b> ile kendi listesine alır ya da <b>Düzenleyip ekle</b> ile önce değiştirir. Memora’yı daha önce hiç kullanmamış olması sorun değil.</li>
+        <li>Paylaşılanlar: başlık, tür, tarih ve saat, tekrar, yer, ayrıntı, not ve uyarı süresi. <b>Paylaşılmayanlar:</b> tutar, araç, km ve dönem geçmişi. Adet döngüsü kayıtları paylaşılamaz.</li>
+        <li>Araç türündeki bir kaydı paylaşırsan karşı tarafta Araç kategorisinde genel bir hatırlatıcı olarak açılır (onun aracı sende kayıtlı değildir).</li>
+        <li>Gönderilen kopya bağımsızdır: sonradan sen değiştirirsen onunki değişmez. Aynı bağlantı ikinci kez açılırsa uygulama “sende zaten var” diye uyarır.</li>
+        <li>Gizlilik: hatırlatıcının bilgisi bağlantının <b>#</b> işaretinden sonraki kısmındadır; tarayıcı bu kısmı hiçbir sunucuya göndermez. Bilgiyi yalnızca bağlantıyı gönderdiğin kişiler (ve kullandığın mesajlaşma uygulaması) görür.</li>
+        <li>Android’de Memora telefona yüklüyse bağlantı genelde doğrudan uygulamada açılır. iPhone’da bağlantılar Safari’de açılır; Safari ile ana ekrandaki uygulamanın depoları ayrıdır, bu yüzden iPhone’da Google Drive senkronunu açık tut ki eklenen hatırlatıcı her yerde görünsün.</li>
+        <li>Telefon paylaşım menüsü olmayan tarayıcılarda (çoğu bilgisayar) bağlantı, kopyala düğmesi ve WhatsApp / Telegram / e-posta kısayolları olan küçük bir pencere açılır.</li>
+      </ul>` },
     { icon: 'i-cal', title: 'Google Takvim ve .ics', html: `
       <ul>
         <li>Karttaki <b>takvim</b> düğmesi Google Takvim’i başlık, tarih, saat, yer ve tekrar dolu olarak açar; sadece <b>Kaydet</b>’e basarsın.</li>
@@ -238,6 +249,17 @@ window.MEMORA_GUIDE = {
         <li>When the app opens, a short message lists upcoming and very close reminders; the red badge on the Active tab is the number of very close ones.</li>
         <li>Allow browser notifications in Settings → <b>Notifications</b> to get a summary once a day when the app opens.</li>
         <li>To be notified while the app is closed, add reminders to Google Calendar (next section).</li>
+      </ul>` },
+    { icon: 'i-share', title: 'Sharing', html: `
+      <ul>
+        <li>Want someone else to remember something too? Tap <b>Share</b> in the card’s <b>⋮</b> menu. On a phone your phone’s own share menu opens: WhatsApp, Messages, Telegram, email…</li>
+        <li>The message contains the title, the date and a link. When the other person taps the link, Memora opens and previews the reminder; <b>Add</b> puts it in their list, <b>Edit and add</b> lets them change it first. It doesn’t matter if they have never used Memora before.</li>
+        <li>Shared: title, type, date and time, repeat, place, details, notes and warning period. <b>Not shared:</b> amount, vehicle, mileage and period history. Menstrual cycle entries cannot be shared.</li>
+        <li>A vehicle-type reminder arrives as a general reminder in the Vehicle category (your car is not registered on their side).</li>
+        <li>The copy they receive is independent: if you change yours later, theirs stays the same. If the same link is opened twice, the app warns “you already have this”.</li>
+        <li>Privacy: the reminder’s data lives in the part of the link after the <b>#</b> sign, which browsers never send to any server. Only the people you send the link to (and the messaging app you use) can see it.</li>
+        <li>On Android, if Memora is installed, the link usually opens straight in the app. On iPhone links open in Safari, which keeps its storage separate from the home-screen app, so keep Google Drive sync on to see the added reminder everywhere.</li>
+        <li>In browsers without a share menu (most computers) a small window opens with the link, a copy button and WhatsApp / Telegram / email shortcuts.</li>
       </ul>` },
     { icon: 'i-cal', title: 'Google Calendar and .ics', html: `
       <ul>

@@ -9,7 +9,8 @@ Hatırlanması gereken tüm günleri tek ekranda toplayan kişisel hatırlatıc�
 - **Adet döngüsü (Sağlık kategorisinde):** son adetin başladığı gün, ortalama döngü ve adet süresiyle sonraki adet, yumurtlama ve doğurgan dönem tahmin edilir. Kartta “Başladı” ile yeni başlangıç kaydedilir; en az 3 kayıttan sonra döngü süresi ortalamadan öğrenilir. Adet geçmişi menüden görülür.
 - **Yeni +** düğmesi üst çubuğun tam ortasında; kısayolu `N`.
 - **Dil:** Türkçe / İngilizce. Ayarlar'daki, kılavuzdaki ya da karşılama ekranındaki anahtarla anında değişir; seçim cihazda saklanır (senkronla taşınmaz). İlk açılışta tarayıcı dili Türkçe değilse İngilizce gelir.
-- **Kullanım kılavuzu:** 16 bölümlük ayrıntılı kılavuz (TR/EN); alt bilgideki bağlantı, Ayarlar, Hakkında, karşılama ekranı ya da `?` tuşuyla açılır.
+- **Paylaşma:** kartın ⋮ menüsü → **Paylaş** telefonun paylaşım menüsünü açar (WhatsApp vb.). Bağlantı `…/memora/#s=<base64url JSON>` biçimindedir; veri `#` sonrasında olduğu için sunucuya gitmez. Açan kişi önizlemeyi görür, **Ekle** ile kendi listesine alır. Tutar, araç, km ve geçmiş paylaşılmaz; adet döngüsü paylaşılamaz. Paylaşım menüsü olmayan tarayıcılarda kopyala / WhatsApp / Telegram / e-posta penceresi açılır.
+- **Kullanım kılavuzu:** 17 bölümlük ayrıntılı kılavuz (TR/EN); alt bilgideki bağlantı, Ayarlar, Hakkında, karşılama ekranı ya da `?` tuşuyla açılır.
 - **Tür ve kategori ayrı:** tür (doğum günü, kasko, abonelik…) formu ve varsayılanları belirler; kategori etikettir, istenen kategoriye taşınabilir.
 
 Tek sayfalık bir web uygulaması (PWA). Google Drive'a bağlayınca bütün cihazlar aynı verileri görür; internet yokken de çalışır.

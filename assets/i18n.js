@@ -441,7 +441,18 @@ window.MEMORA_I18N = {
    "İçindeki <b>{n}</b> hatırlatıcı silinmez; türlerinin varsayılan kategorisine döner.#1": "Its <b>{n}</b> reminder is kept and goes back to its default category.",
    "<b>{v}</b> ve ona ait <b>{n}</b> hatırlatıcı kalıcı olarak silinecek.#1": "<b>{v}</b> and its <b>{n}</b> reminder will be permanently deleted.",
    "{n} gün önceydi#1": "{n} day ago",
-   "{n} gün kaldı#1": "{n} day left"
+   "{n} gün kaldı#1": "{n} day left",
+   "Paylaş": "Share",
+   "Memora’da hatırlatıcı olarak eklemek için bağlantıya dokun:": "Tap the link to add it as a reminder in Memora:",
+   "Bağlantıyı gönder; açan kişi hatırlatıcıyı tek dokunuşla kendi Memora’sına ekleyebilir.": "Send the link; whoever opens it can add the reminder to their own Memora with one tap.",
+   "E-posta": "Email",
+   "Bağlantıyı kopyala": "Copy link",
+   "Bağlantı kopyalandı": "Link copied",
+   "Paylaşılan bağlantı okunamadı; eksik ya da bozuk olabilir.": "The shared link could not be read; it may be incomplete or broken.",
+   "Sana bir hatırlatıcı gönderildi": "Someone sent you a reminder",
+   "Eklersen geri sayım ve uyarılar senin Memora’nda da çalışır. Gönderenin kaydıyla bağı yoktur; sonradan yapılan değişiklikler birbirine yansımaz.": "If you add it, the countdown and warnings work in your Memora too. It is not linked to the sender’s copy; later changes are not reflected either way.",
+   "Bu hatırlatıcı sende zaten var: <b>{x}</b>. Yine de eklersen ikinci bir kopya oluşur.": "You already have this reminder: <b>{x}</b>. Adding it again creates a second copy.",
+   "Düzenleyip ekle": "Edit and add"
   },
   "types": {
    "mtv": {
@@ -650,6 +661,14 @@ window.MEMORA_I18N = {
    "carbon": "Carbon",
    "sand": "Sand",
    "ocean": "Ocean"
+  }
+ },
+ "tr": {
+  "s": {
+   "WELCOME_P": "Doğum günleri, yıldönümleri, randevular, ödemeler, belgeler ve aracının muayene, sigorta, bakım tarihleri… Hepsi tek yerde, geri sayımla. Sürekli tekrar edenler kendiliğinden yenilenir.",
+   "GCAL_HELP": "Kartlardaki <b>takvim</b> düğmesi etkinliği Google Takvim'de başlığı, tarihi, saati, yeri ve tekrarı (her hafta / ay / yıl…) dolu olarak açar; sen sadece <b>Kaydet</b>'e basarsın. İpucu: Google Takvim'de <b>“Memora”</b> adında ayrı bir takvim oluştur ve bu takvimin <b>tüm gün etkinlikleri</b> için varsayılan bildirimleri (ör. 7 gün, 1 gün önce; e-posta ve bildirim) ayarla. Etkinlikleri o takvime kaydettiğinde telefonuna bildirim ve istersen e-posta gelir.",
+   "ABOUT_P": "Hatırlanması gereken tüm günleri tek ekranda toplayan kişisel hatırlatıcı. Doğum günleri, yıldönümleri, randevular, ödemeler, belgeler ve aracının vergi, muayene, sigorta, bakım tarihlerini geri sayımla izler; sürekli tekrar edenleri kendiliğinden yeniler; adet döngüsünü de takip eder.",
+   "ABOUT_DEV": "Bu uygulama <b>Berkay Çelik</b> tarafından geliştirilmiştir. Ücretsiz, reklamsız ve sınırsızdır."
   }
  }
 };

@@ -464,7 +464,9 @@ window.MEMORA_I18N = {
    "Taşıma bağlantısı okunamadı; eski adresteki taşıma sayfasını yeniden aç.": "The move link could not be read; open the move page at the old address again.",
    "Memora’yı daha önce <b>berquai.github.io/memora</b> adresinde kullandıysan:": "If you used Memora before at <b>berquai.github.io/memora</b>:",
    "Verilerimi eski adresten taşı": "Move my data from the old address",
-   "Eski adresten taşı": "Move from old address"
+   "Eski adresten taşı": "Move from old address",
+   "Seçili tema": "Current theme",
+   "{n} tema": "{n} themes"
   },
   "types": {
    "mtv": {
@@ -675,7 +677,10 @@ window.MEMORA_I18N = {
    "ocean": "Ocean",
    "dim": "Dim",
    "sage": "Sage",
-   "paper": "Paper"
+   "paper": "Paper",
+   "sunset": "Sunset",
+   "forest": "Forest",
+   "burgundy": "Burgundy"
   }
  },
  "tr": {

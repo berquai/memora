@@ -135,7 +135,8 @@ window.MEMORA_GUIDE = {
       <p>Böylece Memora tam ekran, kendi simgesiyle ve internetsiz de açılır.</p>` },
     { icon: 'i-palette', title: 'Tema ve dil', html: `
       <ul>
-        <li>Ayarlar → <b>Tema</b>: Sistem, Açık, Koyu, Karbon, Kum, Okyanus, Loş, Adaçayı, Kâğıt.</li>
+        <li>Ayarlar → <b>Tema</b>: Sistem, Açık, Koyu, Karbon, Kum, Okyanus, Loş, Adaçayı, Kâğıt, Gün Batımı, Orman, Bordo.</li>
+        <li>Sevdiğin bir rengin baskın olmasını istersen <b>Gün Batımı</b> (turuncu), <b>Orman</b> (yeşil) ya da <b>Bordo</b> temasını dene.</li>
         <li>Parlak renkler ve ışıltılı düğmeler gözünü yoruyorsa <b>Loş</b>, <b>Adaçayı</b> (koyu) ya da <b>Kâğıt</b> (açık) temasını seç: renkleri soluk, metinleri yumuşaktır; düğmelerde ve kartlarda parlama yoktur.</li>
         <li><b>Dil</b>: Ayarlar’daki, Hakkında’daki ya da bu kılavuzun başındaki <b>TR / EN</b> anahtarıyla Türkçe ve İngilizce arasında anında geçersin. Seçim bu cihazda hatırlanır.</li>
         <li>Kendi yazdığın başlık, not ve kategori adları çevrilmez; uygulamanın kendi metinleri, tür ve kategori adları değişir.</li>
@@ -289,7 +290,8 @@ window.MEMORA_GUIDE = {
       <p>Memora then opens full screen, with its own icon, even offline.</p>` },
     { icon: 'i-palette', title: 'Theme and language', html: `
       <ul>
-        <li>Settings → <b>Theme</b>: System, Light, Dark, Carbon, Sand, Ocean, Dim, Sage, Paper.</li>
+        <li>Settings → <b>Theme</b>: System, Light, Dark, Carbon, Sand, Ocean, Dim, Sage, Paper, Sunset, Forest, Burgundy.</li>
+        <li>For a theme dominated by one colour, try <b>Sunset</b> (orange), <b>Forest</b> (green) or <b>Burgundy</b>.</li>
         <li>If bright colours and glowing buttons strain your eyes, pick <b>Dim</b>, <b>Sage</b> (dark) or <b>Paper</b> (light): muted colours, softer text and no glow on buttons or cards.</li>
         <li><b>Language</b>: the <b>TR / EN</b> switch in Settings, in About or at the top of this guide changes between Turkish and English instantly. Your choice is remembered on this device.</li>
         <li>Titles, notes and category names you typed yourself aren't translated; the app's own texts and the type and category names change.</li>

@@ -187,6 +187,72 @@
 :is([data-theme="dim"], [data-theme="sage"], [data-theme="paper"]) .empty .big { background: var(--accent); }
 :is([data-theme="dim"], [data-theme="sage"], [data-theme="paper"]) :is(.cat-icon, .row-ic, .cat-opt svg, .cur-type svg, .quick-row .q-name svg, .card-meta .mini-tag, .bar-row .lbl svg, .bar-track i, .big-logo) { filter: saturate(.45); }
 
+/* Renk ağırlıklı temalar (3.7.1): zemin ve yüzeyler turuncu / yeşil / bordo tonunda */
+[data-theme="sunset"] {
+  --bg: #2b160c;
+  --bg-grad: radial-gradient(1200px 600px at 100% -10%, rgba(240, 130, 60, .22) 0%, transparent 60%), radial-gradient(900px 500px at -10% 110%, rgba(245, 190, 100, .10) 0%, transparent 55%);
+  --surface: #3a1f10;
+  --surface-2: #452613;
+  --surface-3: #533019;
+  --border: #5e3719;
+  --text: #fbeadb;
+  --muted: #d3a586;
+  --accent: #f08a3c;
+  --accent-2: #f3c068;
+  --accent-ink: #2b160c;
+  --ok: #8fcf7a;
+  --warn: #f5c35c;
+  --danger: #ff7a66;
+  --ring-track: #4e2d16;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, .55);
+  color-scheme: dark;
+}
+
+[data-theme="forest"] {
+  --bg: #0e2417;
+  --bg-grad: radial-gradient(1200px 600px at 100% -10%, rgba(80, 200, 120, .18) 0%, transparent 60%), radial-gradient(900px 500px at -10% 110%, rgba(200, 215, 100, .08) 0%, transparent 55%);
+  --surface: #143021;
+  --surface-2: #193a28;
+  --surface-3: #214632;
+  --border: #275237;
+  --text: #e2f4e7;
+  --muted: #94c0a2;
+  --accent: #4cc27d;
+  --accent-2: #c8d46a;
+  --accent-ink: #0b1d12;
+  --ok: #5fd68e;
+  --warn: #e9c35e;
+  --danger: #ff7b6e;
+  --ring-track: #1f4230;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, .55);
+  color-scheme: dark;
+}
+
+[data-theme="burgundy"] {
+  --bg: #2a0d16;
+  --bg-grad: radial-gradient(1200px 600px at 100% -10%, rgba(215, 80, 115, .20) 0%, transparent 60%), radial-gradient(900px 500px at -10% 110%, rgba(240, 175, 120, .08) 0%, transparent 55%);
+  --surface: #3a1420;
+  --surface-2: #451927;
+  --surface-3: #532131;
+  --border: #5e2636;
+  --text: #f9e4e9;
+  --muted: #cf95a4;
+  --accent: #e0607e;
+  --accent-2: #f0b07a;
+  --accent-ink: #2a0d16;
+  --ok: #7fcf96;
+  --warn: #f0c060;
+  --danger: #ff8a7a;
+  --ring-track: #4d1d2b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, .55);
+  color-scheme: dark;
+}
+
+:is([data-theme="sunset"], [data-theme="forest"], [data-theme="burgundy"]) .brand-word { background-image: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+
 /* ---------- Temel ---------- */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow-x: hidden; overflow-x: clip; }
@@ -848,3 +914,18 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 6
   background: color-mix(in srgb, var(--warn, #f59e0b) 12%, transparent); color: var(--text); }
 .share-dup svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--warn, #f59e0b); }
 .share-note { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+/* Katlanır tema seçici */
+.theme-fold { border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
+.theme-fold > summary { display: flex; align-items: center; gap: 12px; padding: 10px 12px; cursor: pointer; list-style: none; border-radius: 14px; }
+.theme-fold > summary::-webkit-details-marker { display: none; }
+.theme-fold > summary:hover { background: var(--surface-3); }
+.theme-fold > summary .theme-prev { width: 64px; height: 36px; flex: none; padding: 5px; gap: 3px; border-radius: 8px; }
+.theme-fold .tf-txt { display: grid; flex: 1; min-width: 0; }
+.theme-fold .tf-txt small { font-size: 11.5px; color: var(--muted); }
+.theme-fold .tf-txt b { font-size: 14px; }
+.theme-fold .tf-more { font-size: 12px; color: var(--muted); }
+.theme-fold > summary .i { width: 18px; height: 18px; color: var(--muted); transition: transform .2s var(--ease); }
+.theme-fold[open] > summary .i { transform: rotate(180deg); }
+.theme-fold[open] > summary { border-bottom: 1px solid var(--border); border-radius: 14px 14px 0 0; }
+.theme-fold .theme-grid { padding: 10px; }

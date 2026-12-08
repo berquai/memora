@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'Memora', version: '3.7.0', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'Memora', version: '3.7.1', author: 'Berkay Çelik', year: 2026 };
   // Yerel depo anahtarları eski (TakeCar-e) adlarıyla kalır: aynı tarayıcıdaki veriler kaybolmasın
   const LS_KEY = 'takecare.data';
   const CFG = window.MEMORA_CONFIG || {};
@@ -131,6 +131,10 @@
     { id: 'dim',    name: 'Loş',     p: ['#1c1d21', '#2a2c31', '#8e9bb4'] },
     { id: 'sage',   name: 'Adaçayı', p: ['#1a1f1c', '#272e29', '#8fae96'] },
     { id: 'paper',  name: 'Kâğıt',   p: ['#e9e7e1', '#f3f1ec', '#5f6e7d'] },
+    // Renk ağırlıklı temalar
+    { id: 'sunset',   name: 'Gün Batımı', p: ['#2b160c', '#452613', '#f08a3c'] },
+    { id: 'forest',   name: 'Orman',      p: ['#0e2417', '#193a28', '#4cc27d'] },
+    { id: 'burgundy', name: 'Bordo',      p: ['#2a0d16', '#451927', '#e0607e'] },
   ];
 
   /* ================= Dil (Türkçe / English) =================
@@ -1979,8 +1983,15 @@
       ${syncBox}
 
       <div class="sub-h">${icon('i-palette')} ${t('Tema')}</div>
-      <div class="theme-grid">${THEMES.map(t => `<button class="theme-opt ${st.theme === t.id ? 'active' : ''}" data-theme-id="${t.id}">
-        <div class="theme-prev" style="background:${t.p[0]}"><i style="background:${t.p[1]};height:60%"></i><i style="background:${t.p[2]};height:100%"></i><i style="background:${t.p[1]};height:40%"></i></div><b>${t.name}</b></button>`).join('')}</div>
+      ${(() => {
+        const prev = x => `<div class="theme-prev" style="background:${x.p[0]}"><i style="background:${x.p[1]};height:60%"></i><i style="background:${x.p[2]};height:100%"></i><i style="background:${x.p[1]};height:40%"></i></div>`;
+        const cur = THEMES.find(x => x.id === (st.theme || 'system')) || THEMES[0];
+        // Katlanır tema seçici: kapalıyken yalnızca seçili tema görünür; açık/kapalı durumu pencere açıkken korunur
+        return `<details class="theme-fold" ${S.themeOpen ? 'open' : ''}>
+        <summary>${prev(cur)}<span class="tf-txt"><small>${t('Seçili tema')}</small><b>${cur.name}</b></span><span class="tf-more">${t('{n} tema', { n: THEMES.length })}</span>${icon('i-chev')}</summary>
+        <div class="theme-grid">${THEMES.map(x => `<button class="theme-opt ${cur.id === x.id ? 'active' : ''}" data-theme-id="${x.id}">${prev(x)}<b>${x.name}</b></button>`).join('')}</div>
+      </details>`;
+      })()}
 
       <div class="sub-h">${icon('i-car')} ${t('Araçlar')}</div>
       ${p(S.data.vehicles.length ? t('{n} araç kayıtlı. Araç hatırlatıcıları ve giderleri Kategoriler → Araç bölümünde.', { n: S.data.vehicles.length }) : t('Muayene, sigorta, MTV ve bakım gibi tarihleri takip etmek için araç ekleyebilirsin.'))}
@@ -2011,7 +2022,9 @@
       <div class="sub-h">${t('Tehlikeli bölge')}</div>
       <button class="btn sm danger" data-s="reset">${icon('i-trash')}${t('Tüm verileri sıfırla')}</button>`;
   }
+  addEventListener('toggle', e => { if (e.target.classList?.contains('theme-fold')) S.themeOpen = e.target.open; }, true);
   function openSettings() {
+    S.themeOpen = false;
     settingsOv = openModal({
       title: t('Ayarlar'), body: '',
       onMount(ov) {
@@ -2019,6 +2032,7 @@
         ov.addEventListener('change', e => { if (e.target.id === 's-notify') { S.data.settings.notify = e.target.checked; save(); } });
         ov.addEventListener('click', async e => {
           const th = e.target.closest('[data-theme-id]');
+          if (th) S.themeOpen = true;
           if (th) { S.data.settings.theme = th.dataset.themeId; save(); applyTheme(); drawSettings(ov); return; }
           const b = e.target.closest('[data-s]'); if (!b) return;
           switch (b.dataset.s) {

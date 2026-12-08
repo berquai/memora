@@ -459,7 +459,12 @@ window.MEMORA_I18N = {
    "{n} önceki adet kaydı da gelir.": "{n} earlier periods come with it.",
    "{n} önceki adet kaydı da gelir.#1": "1 earlier period comes with it.",
    "{n} önceki dönem kaydı da gelir.": "{n} earlier period records come with it.",
-   "{n} önceki dönem kaydı da gelir.#1": "1 earlier period record comes with it."
+   "{n} önceki dönem kaydı da gelir.#1": "1 earlier period record comes with it.",
+   "Eski adresteki Memora’dan <b>{x}</b> geldi.": "<b>{x}</b> arrived from Memora at the old address.",
+   "Taşıma bağlantısı okunamadı; eski adresteki taşıma sayfasını yeniden aç.": "The move link could not be read; open the move page at the old address again.",
+   "Memora’yı daha önce <b>berquai.github.io/memora</b> adresinde kullandıysan:": "If you used Memora before at <b>berquai.github.io/memora</b>:",
+   "Verilerimi eski adresten taşı": "Move my data from the old address",
+   "Eski adresten taşı": "Move from old address"
   },
   "types": {
    "mtv": {

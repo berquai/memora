@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'Memora', version: '3.5.1', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'Memora', version: '3.6.0', author: 'Berkay Çelik', year: 2026 };
   // Yerel depo anahtarları eski (TakeCar-e) adlarıyla kalır: aynı tarayıcıdaki veriler kaybolmasın
   const LS_KEY = 'takecare.data';
   const CFG = window.MEMORA_CONFIG || {};
@@ -499,7 +499,8 @@
         <button class="btn primary" data-act="new">${icon('i-plus')}${t('Yeni hatırlatıcı')}</button>
         <button class="btn" data-act="import-json">${icon('i-upload')}${t('Yedekten yükle')}</button>
         <button class="btn" data-act="guide">${icon('i-book')}${t('Kullanım kılavuzu')}</button>
-      </div></div>`;
+      </div>
+      ${showMoveLink() ? `<p class="move-hint">${t('Memora’yı daha önce <b>berquai.github.io/memora</b> adresinde kullandıysan:')} <a href="${MOVE_PAGE}">${t('Verilerimi eski adresten taşı')}</a></p>` : ''}</div>`;
   }
 
   function catsBarHTML() {
@@ -1781,7 +1782,7 @@
       } else { if (veh || kcat) save(); openForm(it, { asNew: true }); }
     });
   }
-  addEventListener('hashchange', readSharedLink);
+  addEventListener('hashchange', () => { readSharedLink(); readMoveLink(); });
 
   function icsEsc(s) { return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
   function buildIcs(items) {
@@ -1894,23 +1895,52 @@
       removeEventListener('message', onMsg);
       const fd = e.data.data;
       if (!fd || !Array.isArray(fd.items)) return;
-      const fv = Array.isArray(fd.vehicles) ? fd.vehicles : [];
-      const has = S.data.vehicles.length || S.data.items.length;
-      const ok = await confirmBox(t('Bilgisayardaki sürümden <b>{x}</b> geldi.', { x: t('{n} hatırlatıcı', { n: fd.items.length }) + (fv.length ? ', ' + t('{n} araç', { n: fv.length }) : '') }) + ' ' +
-        (has ? t('Bu cihazda zaten veri var; gelen veriler bunlarla <b>birleştirilecek</b> (aynı kayıtlarda gelen sürüm geçerli olur).') : t('Bu cihaza alınsın mı?')) +
-        '<br><br>' + t('Sonrasında Google Drive’a bağladığında oraya kopyalanıp doğrulanacak. Eski sürümdeki veriler silinmez.'), { ok: t('Aktar'), title: t('Veri aktarımı') });
-      if (!ok) return;
-      try { localStorage.setItem('takecare.backup.handoff', JSON.stringify({ at: new Date().toISOString(), data: S.data })); } catch { }
-      const inc = normalize(fd);
-      S.data = normalize({ ...S.data, vehicles: byId(S.data.vehicles, inc.vehicles), items: byId(S.data.items, inc.items), categories: byId(S.data.categories, inc.categories), settings: { ...S.data.settings, theme: fd.settings?.theme || S.data.settings.theme, notify: fd.settings?.notify ?? S.data.settings.notify } });
-      save(); render();
+      if (!await mergeIncoming(fd, 'Bilgisayardaki sürümden <b>{x}</b> geldi.', 'takecare.backup.handoff')) return;
       try { window.opener.postMessage({ type: 'takecare:done' }, '*'); } catch { }
-      if (window.TCSync?.live) window.TCSync.verify('import');
-      else toast(t('Veriler alındı. Cihazlar arası senkron için Google Drive’a bağlan.'), { action: t('Bağlan'), onAction: () => window.TCSync?.signIn() });
     };
     addEventListener('message', onMsg);
     // file:// kaynağının origin'i "null" olduğundan hedef '*'; mesaj yalnızca hazır sinyalidir, veri içermez
     window.opener.postMessage({ type: 'takecare:ready' }, '*');
+  }
+
+  /** Dışarıdan gelen tam veriyi (eski sürüm, eski adres) onay alıp mevcut veriyle kayıt bazında birleştirir. */
+  async function mergeIncoming(fd, introKey, backupKey) {
+    const fv = Array.isArray(fd.vehicles) ? fd.vehicles : [];
+    const has = S.data.vehicles.length || S.data.items.length;
+    const ok = await confirmBox(t(introKey, { x: t('{n} hatırlatıcı', { n: fd.items.length }) + (fv.length ? ', ' + t('{n} araç', { n: fv.length }) : '') }) + ' ' +
+      (has ? t('Bu cihazda zaten veri var; gelen veriler bunlarla <b>birleştirilecek</b> (aynı kayıtlarda gelen sürüm geçerli olur).') : t('Bu cihaza alınsın mı?')) +
+      '<br><br>' + t('Sonrasında Google Drive’a bağladığında oraya kopyalanıp doğrulanacak. Eski sürümdeki veriler silinmez.'), { ok: t('Aktar'), title: t('Veri aktarımı') });
+    if (!ok) return false;
+    try { localStorage.setItem(backupKey, JSON.stringify({ at: new Date().toISOString(), data: S.data })); } catch { }
+    const inc = normalize(fd);
+    S.data = normalize({ ...S.data, vehicles: byId(S.data.vehicles, inc.vehicles), items: byId(S.data.items, inc.items), categories: byId(S.data.categories, inc.categories),
+      settings: { ...S.data.settings, theme: fd.settings?.theme || S.data.settings.theme, notify: fd.settings?.notify ?? S.data.settings.notify, lang: S.data.settings.lang || fd.settings?.lang } });
+    applyLang(S.data.settings.lang);
+    save(); render();
+    if (window.TCSync?.live) window.TCSync.verify('import');
+    else toast(t('Veriler alındı. Cihazlar arası senkron için Google Drive’a bağlan.'), { action: t('Bağlan'), onAction: () => window.TCSync?.signIn() });
+    return true;
+  }
+
+  /* ================= Adres taşıma ================= */
+  // 3.6.0: uygulama berquai.github.io/memora → memora.berkaycelik.net adresine taşındı. Tarayıcılar veriyi adrese göre ayrı tutar;
+  // eski adreste kalan taşıma sayfası (berquai.github.io/memora-tasi, aynı köken) cihazdaki veriyi okuyup #move= ile buraya getirir.
+  // Veri adresin # sonrasında taşınır; hiçbir sunucuya gönderilmez.
+  const OLD_ORIGIN = 'https://berquai.github.io';
+  const MOVE_PAGE = OLD_ORIGIN + '/memora-tasi/';
+  const showMoveLink = () => IS_WEB && location.origin !== OLD_ORIGIN;
+  async function decodeMove(str) {
+    const bin = Uint8Array.from(atob(str.slice(1).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    if (str[0] === 'j') return JSON.parse(new TextDecoder().decode(bin));
+    if (str[0] === 'z') return JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
+    throw new Error('format');
+  }
+  async function readMoveLink() {
+    const m = /^#move=([\w-]+)/.exec(location.hash); if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    let fd = null; try { fd = await decodeMove(m[1]); } catch { }
+    if (!fd || !Array.isArray(fd.items)) { toast(t('Taşıma bağlantısı okunamadı; eski adresteki taşıma sayfasını yeniden aç.'), { warn: true }); return; }
+    await mergeIncoming(fd, 'Eski adresteki Memora’dan <b>{x}</b> geldi.', 'takecare.backup.move');
   }
 
   function importJson() {
@@ -1981,6 +2011,7 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn sm" data-s="export">${icon('i-download')}${t('Dışa aktar (yedek indir)')}</button>
         <button class="btn sm" data-s="import">${icon('i-upload')}${t('İçe aktar (yedekten yükle)')}</button>
+        ${showMoveLink() ? `<a class="btn sm" href="${MOVE_PAGE}">${icon('i-refresh')}${t('Eski adresten taşı')}</a>` : ''}
       </div>
 
       <div class="sub-h">${t('Bildirimler')}</div>
@@ -2168,6 +2199,7 @@
     paintSync();
     receiveHandoff();
     readSharedLink();
+    readMoveLink();
     if (IS_WEB && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e));
     setInterval(tick, 1000);
     setInterval(() => checkReminders(true), 3600 * 1000);

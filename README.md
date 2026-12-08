@@ -5,8 +5,11 @@ Hatırlanması gereken tüm günleri tek ekranda toplayan kişisel hatırlatıc�
 Üst menü: **Aktif Hatırlatıcılar** · **Kategoriler** · **Geçmiş**
 - **Otomatik tekrar:** her oluşturma penceresinde bir anahtar. Açıksa tarih geçince sayaç kendiliğinden baştan başlar (her gün / hafta / ay / yıl ya da “her 3 ayda bir” gibi özel aralık). Kartlarda yeşil LED = tekrar açık, gri LED = kapalı; LED'e tıklayınca değişir.
 - **Geçmiş:** tekrarı kapalı ve tarihi geçmiş hatırlatıcılar. Tekrarı açınca ya da yeni tarih verince yeniden aktif olur.
-- **Kategoriler:** hazır kategoriler (Araç, Özel Günler, Etkinlik & Randevu, Sağlık (adet döngüsü dahil), Ödemeler, Belgeler, Diğer) ve kullanıcının açtığı kategoriler (ad, renk, simge). Seçilen kategorinin hatırlatıcıları listelenir. Araç kategorisinde araç seçici, km güncelleme ve giderler de burada.
+- **Kategoriler:** yalnızca kategori simgeleri ızgarası: hazır kategoriler (Araç, Özel Günler, Etkinlik & Randevu, Sağlık (adet döngüsü dahil), Ödemeler, Belgeler, Diğer) ve kullanıcının açtığı kategoriler (ad, renk, simge). Bir kategoriye girince geri sayımları görünür, **Geri** ile ızgaraya dönülür. Araç kategorisinde araç seçici, km güncelleme ve araç giderleri de burada.
 - **Adet döngüsü (Sağlık kategorisinde):** son adetin başladığı gün, ortalama döngü ve adet süresiyle sonraki adet, yumurtlama ve doğurgan dönem tahmin edilir. Kartta “Başladı” ile yeni başlangıç kaydedilir; en az 3 kayıttan sonra döngü süresi ortalamadan öğrenilir. Adet geçmişi menüden görülür.
+- **Yeni +** düğmesi üst çubuğun tam ortasında; kısayolu `N`.
+- **Dil:** Türkçe / İngilizce. Ayarlar'daki, kılavuzdaki ya da karşılama ekranındaki anahtarla anında değişir; seçim cihazda saklanır (senkronla taşınmaz). İlk açılışta tarayıcı dili Türkçe değilse İngilizce gelir.
+- **Kullanım kılavuzu:** 16 bölümlük ayrıntılı kılavuz (TR/EN); alt bilgideki bağlantı, Ayarlar, Hakkında, karşılama ekranı ya da `?` tuşuyla açılır.
 - **Tür ve kategori ayrı:** tür (doğum günü, kasko, abonelik…) formu ve varsayılanları belirler; kategori etikettir, istenen kategoriye taşınabilir.
 
 Tek sayfalık bir web uygulaması (PWA). Google Drive'a bağlayınca bütün cihazlar aynı verileri görür; internet yokken de çalışır.
@@ -22,6 +25,8 @@ Uygulamanın sunucusu yoktur: her kullanıcının verisi **kendi Google Drive'ı
 |---|---|
 | `index.html` | Sayfa iskeleti ve ikon seti |
 | `assets/app.js` | Uygulamanın mantığı ve arayüzü. Yerel kopya: `localStorage['takecare.data']` (anahtar adı eski kaldı ki tarayıcılardaki veri korunsun) |
+| `assets/i18n.js` | İngilizce metinler. Anahtar, uygulamadaki Türkçe asıl metindir (`t('…')`); eksikler İngilizce modda `Memora.missing()` ile listelenir |
+| `assets/guide.js` | Kullanım kılavuzunun Türkçe ve İngilizce içeriği |
 | `assets/sync.js` | Google Drive senkronu (Google Identity Services + Drive REST v3, kayıt bazında birleştirme) |
 | `assets/config.js` | Yayın adresi ve Google OAuth istemci kimliği (gizli bilgi değildir) |
 | `gizlilik.html` | Gizlilik politikası (OAuth onay ekranında bağlantısı var) |

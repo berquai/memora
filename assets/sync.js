@@ -15,6 +15,7 @@
 'use strict';
 (() => {
   const TC = window.Memora;
+  const t = (s, v) => TC.t ? TC.t(s, v) : s;
   const CFG = window.MEMORA_CONFIG || {};
   const CLIENT_ID = CFG.googleClientId || '';
   const SCOPE = 'https://www.googleapis.com/auth/drive.file';
@@ -37,7 +38,7 @@
     return JSON.stringify(o === undefined ? null : o);
   };
   const pickShared = s => Object.fromEntries(SHARED.filter(k => s && s[k] !== undefined).map(k => [k, s[k]]));
-  const counts = d => `${d.items.length} hatırlatıcı` + (d.vehicles.length ? `, ${d.vehicles.length} araç` : '');
+  const counts = d => t('{n} hatırlatıcı', { n: d.items.length }) + (d.vehicles.length ? ', ' + t('{n} araç', { n: d.vehicles.length }) : '');
 
   let st = readJSON(ST_KEY);
   let gis = null, pending = null, timer = null, poller = null, running = false, again = false;
@@ -67,7 +68,7 @@
       gis = google.accounts.oauth2.initTokenClient({
         client_id: CLIENT_ID, scope: SCOPE,
         callback: r => { const p = pending; pending = null; if (p) r.error ? p.fail(new Error(r.error_description || r.error)) : p.ok(r); },
-        error_callback: e => { const p = pending; pending = null; if (p) p.fail(new Error(e.type === 'popup_closed' ? 'Giriş penceresi kapatıldı' : e.type === 'popup_failed_to_open' ? 'Giriş penceresi açılamadı (açılır pencere engelleyicisini kontrol et)' : (e.message || e.type))); },
+        error_callback: e => { const p = pending; pending = null; if (p) p.fail(new Error(e.type === 'popup_closed' ? t('Giriş penceresi kapatıldı') : e.type === 'popup_failed_to_open' ? t('Giriş penceresi açılamadı (açılır pencere engelleyicisini kontrol et)') : (e.message || e.type))); },
       });
     };
     if (window.google?.accounts?.oauth2) return init();
@@ -79,14 +80,14 @@
   // Bir tıklama içinden çağrılmalı (açılır pencere)
   function requestToken(first) {
     return new Promise((ok, fail) => {
-      if (!gis) return fail(new Error('Google bileşeni henüz yüklenmedi; birkaç saniye sonra tekrar dene'));
+      if (!gis) return fail(new Error(t('Google bileşeni henüz yüklenmedi; birkaç saniye sonra tekrar dene')));
       pending = { ok, fail };
       gis.requestAccessToken({ prompt: first ? 'consent' : '', ...(st?.hesap ? { login_hint: st.hesap } : {}) });
     });
   }
   async function authorize(first) {
     const r = await requestToken(first);
-    if (!r.scope || !r.scope.includes(SCOPE)) throw new Error('Drive izni verilmedi. Girişte Google Drive kutusunu işaretlemen gerekiyor');
+    if (!r.scope || !r.scope.includes(SCOPE)) throw new Error(t('Drive izni verilmedi. Girişte Google Drive kutusunu işaretlemen gerekiyor'));
     st = { ...(st || {}), bagli: true, token: r.access_token, bitis: Date.now() + (r.expires_in - 120) * 1000 };
     save();
   }
@@ -96,11 +97,11 @@
   async function call(url, opt = {}) {
     let r;
     try { r = await fetch(url, { cache: 'no-store', ...opt, headers: headers(opt.headers) }); }
-    catch { throw Object.assign(new Error('İnternet bağlantısı yok'), { offline: true }); }
-    if (r.status === 401) { st.token = null; save(); throw Object.assign(new Error('Google oturumunun süresi doldu'), { expired: true }); }
-    if (r.status === 404) throw Object.assign(new Error('Drive dosyası bulunamadı'), { missing: true });
-    if (r.status === 403 || r.status === 429) throw new Error('Google Drive isteği şu an reddetti (izin ya da hız sınırı); biraz sonra tekrar denenecek');
-    if (!r.ok) throw new Error('Google Drive yanıtı: ' + r.status);
+    catch { throw Object.assign(new Error(t('İnternet bağlantısı yok')), { offline: true }); }
+    if (r.status === 401) { st.token = null; save(); throw Object.assign(new Error(t('Google oturumunun süresi doldu')), { expired: true }); }
+    if (r.status === 404) throw Object.assign(new Error(t('Drive dosyası bulunamadı')), { missing: true });
+    if (r.status === 403 || r.status === 429) throw new Error(t('Google Drive isteği şu an reddetti (izin ya da hız sınırı); biraz sonra tekrar denenecek'));
+    if (!r.ok) throw new Error(t('Google Drive yanıtı: ') + r.status);
     return r;
   }
   async function findFile() {
@@ -137,7 +138,7 @@
       JSON.stringify({ name: FILE, mimeType: 'application/json', description: DESC }) +
       `\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
     const j = await (await call(`${API}/upload/drive/v3/files?uploadType=multipart&fields=id`, { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body: multipart })).json();
-    if (!j.id) throw new Error('Google Drive dosyası oluşturulamadı');
+    if (!j.id) throw new Error(t('Google Drive dosyası oluşturulamadı'));
     st.id = j.id; st.renamed = true; save();
   }
   async function accountEmail() {
@@ -198,20 +199,20 @@
         await writeRemote(merged);
         if (verify || firstHere) {
           const back = core(await readRemote());
-          if (!same(back, merged)) throw new Error('Drive\'dan geri okunan veri bu cihazdakiyle eşleşmedi');
+          if (!same(back, merged)) throw new Error(t('Drive’dan geri okunan veri bu cihazdakiyle eşleşmedi'));
         }
       }
       writeJSON(BASE_KEY, merged);
       localStorage.removeItem(DIRTY_KEY);
       ui.lastSync = Date.now();
       idleState();
-      if (firstHere && (merged.vehicles.length || merged.items.length)) TC.toast(`${counts(merged)} Google Drive’a ${wrote ? 'kopyalandı ve doğrulandı' : 'bağlandı'}. Bu cihazdaki eski kopya da yedek olarak duruyor.`);
-      else if (verify) TC.toast(label === 'import' ? `Yedek Drive’a yüklendi ve doğrulandı (${counts(merged)})` : `Drive ile eşit ✓ (${counts(merged)})`);
+      if (firstHere && (merged.vehicles.length || merged.items.length)) TC.toast(t(wrote ? '{x} Google Drive’a kopyalandı ve doğrulandı. Bu cihazdaki eski kopya da yedek olarak duruyor.' : '{x} Google Drive’a bağlandı. Bu cihazdaki eski kopya da yedek olarak duruyor.', { x: counts(merged) }));
+      else if (verify) TC.toast(label === 'import' ? t('Yedek Drive’a yüklendi ve doğrulandı ({x})', { x: counts(merged) }) : t('Drive ile eşit ✓ ({x})', { x: counts(merged) }));
     } catch (e) {
       console.warn(e);
       if (e.offline) paint('offline');
       else if (e.expired) { armRenew(); idleState(); }
-      else { paint('error', 'Eşitlenemedi: ' + e.message + '. Veriler bu cihazda duruyor.'); if (verify) TC.toast(e.message, { warn: true }); }
+      else { paint('error', t('Eşitlenemedi: {e}. Veriler bu cihazda duruyor.', { e: e.message })); if (verify) TC.toast(e.message, { warn: true }); }
     } finally {
       running = false;
       if (again) { again = false; sync(); }
@@ -248,7 +249,7 @@
 
   /* ---------- dışa açık ---------- */
   async function signIn() {
-    if (!enabled) return TC.toast('Drive senkronu bu sürümde kullanılamıyor', { warn: true });
+    if (!enabled) return TC.toast(t('Drive senkronu bu sürümde kullanılamıyor'), { warn: true });
     const first = !connected();
     try {
       paint('connecting');
@@ -259,18 +260,18 @@
       startPolling();
     } catch (e) {
       if (first) { st = null; save(); }
-      if (connected()) { armRenew(); paint('expired'); } else paint('signedout', 'Bağlanılamadı: ' + e.message);
-      TC.toast('Bağlanılamadı: ' + e.message, { warn: true });
+      if (connected()) { armRenew(); paint('expired'); } else paint('signedout', t('Bağlanılamadı: ') + e.message);
+      TC.toast(t('Bağlanılamadı: ') + e.message, { warn: true });
     }
   }
   async function signOut() {
     if (!connected()) return;
-    if (localStorage.getItem(DIRTY_KEY) && !await TC.confirmBox('Drive\'a henüz gönderilmemiş değişiklikler var. Bağlantıyı kesersen bunlar yalnızca bu cihazda kalır. Yine de kesilsin mi?', { ok: 'Bağlantıyı kes' })) return;
-    else if (!localStorage.getItem(DIRTY_KEY) && !await TC.confirmBox('Bu cihazın Google Drive bağlantısı kesilsin mi? Verilerin bu cihazda ve Drive\'ında durmaya devam eder.', { ok: 'Bağlantıyı kes' })) return;
+    if (localStorage.getItem(DIRTY_KEY) && !await TC.confirmBox(t('Drive’a henüz gönderilmemiş değişiklikler var. Bağlantıyı kesersen bunlar yalnızca bu cihazda kalır. Yine de kesilsin mi?'), { ok: t('Bağlantıyı kes') })) return;
+    else if (!localStorage.getItem(DIRTY_KEY) && !await TC.confirmBox(t('Bu cihazın Google Drive bağlantısı kesilsin mi? Verilerin bu cihazda ve Drive’ında durmaya devam eder.'), { ok: t('Bağlantıyı kes') })) return;
     try { if (st?.token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(st.token, () => { }); } catch { }
     st = null; save(); writeJSON(BASE_KEY, null); localStorage.removeItem(DIRTY_KEY);
     stopPolling(); disarm(); idleState();
-    TC.toast('Google Drive bağlantısı kesildi. Veriler bu cihazda duruyor.');
+    TC.toast(t('Google Drive bağlantısı kesildi. Veriler bu cihazda duruyor.'));
   }
   function changed() {
     if (!connected()) return;

@@ -256,6 +256,8 @@
 /* ---------- Temel ---------- */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow-x: hidden; overflow-x: clip; }
+/* Çentik ve kaydırma taşmalarında görünen zemin de temanın rengi olsun */
+html { background: var(--bg); }
 body {
   font-family: var(--font);
   font-size: 14px;
@@ -279,6 +281,8 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
   position: sticky; top: 0; z-index: 20;
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px 16px;
   padding: 12px 28px 10px;
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  padding-left: max(28px, env(safe-area-inset-left, 0px)); padding-right: max(28px, env(safe-area-inset-right, 0px));
   background: color-mix(in srgb, var(--bg) 78%, transparent);
   backdrop-filter: blur(14px) saturate(1.4);
   border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
@@ -466,9 +470,9 @@ main { max-width: 1320px; margin: 0 auto; padding: 22px 28px 60px; }
 .sync-row[data-state="error"] .sync-status { color: var(--danger); }
 
 /* ---------- Modal ---------- */
-.overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(5, 8, 15, .45); backdrop-filter: blur(4px); animation: fade .2s ease both; }
+.overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; padding: calc(20px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px)); background: rgba(5, 8, 15, .45); backdrop-filter: blur(4px); animation: fade .2s ease both; }
 @keyframes fade { from { opacity: 0; } }
-.modal { width: min(560px, 100%); max-height: calc(100vh - 40px); display: flex; flex-direction: column; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-lg); animation: pop .25s var(--ease) both; }
+.modal { width: min(560px, 100%); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-lg); animation: pop .25s var(--ease) both; }
 .modal.wide { width: min(820px, 100%); }
 @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 .modal-head { display: flex; align-items: center; gap: 10px; padding: 18px 20px 12px; }
@@ -572,14 +576,14 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 .menu hr { border: 0; border-top: 1px solid var(--border); margin: 5px 0; }
 
 /* Toast */
-.toasts { position: fixed; right: 22px; bottom: 22px; z-index: 80; display: grid; gap: 8px; }
+.toasts { position: fixed; right: calc(22px + env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); z-index: 80; display: grid; gap: 8px; }
 .toast { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px; background: var(--text); color: var(--bg); font-weight: 600; font-size: 13px; box-shadow: var(--shadow-lg); animation: pop .25s var(--ease) both; max-width: 380px; }
 .toast .btn { background: var(--bg); color: var(--text); border-color: transparent; }
 .toast svg.i { flex: none; }
 .toast.out { opacity: 0; transform: translateY(8px); transition: all .3s; }
 
 /* Alt bilgi */
-footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 20px 26px; }
+footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 20px calc(26px + env(safe-area-inset-bottom, 0px)); }
 footer a { color: inherit; cursor: pointer; text-decoration: none; }
 footer a:hover { color: var(--text); }
 
@@ -716,7 +720,7 @@ footer .ig-damga:hover { background: color-mix(in srgb, var(--accent) 88%, #fff)
 @media (max-width: 720px) {
   body { font-size: 15px; }
   /* Üst çubuk iki satır: marka + düğmeler, altında tam genişlikte sekmeler */
-  .topbar { gap: 8px 6px; padding: 10px 12px 8px; padding-top: max(10px, env(safe-area-inset-top)); }
+  .topbar { gap: 8px 6px; padding: 10px 12px 8px; padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
   .brand-logo { width: 34px; height: 34px; border-radius: 10px; }
   .brand-name { font-size: 17px; }
   .top-actions { gap: 2px; }
@@ -787,9 +791,9 @@ footer .ig-damga:hover { background: color-mix(in srgb, var(--accent) 88%, #fff)
   .empty { padding: 36px 16px; }
 
   /* Pencereler alttan açılan sayfa gibi */
-  .overlay { padding: 0; place-items: end stretch; }
-  .modal, .modal.wide { width: 100%; max-height: calc(100dvh - 24px); border-radius: 20px 20px 0 0; border-bottom: 0; }
-  .overlay.confirm { place-items: center; padding: 16px; }
+  .overlay { padding: 0; padding-top: env(safe-area-inset-top, 0px); place-items: end stretch; }
+  .modal, .modal.wide { width: 100%; max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px)); border-radius: 20px 20px 0 0; border-bottom: 0; }
+  .overlay.confirm { place-items: center; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
   .overlay.confirm .modal { border-radius: 20px; border-bottom: 1px solid var(--border); }
   .modal-head { padding: 14px 16px 10px; }
   .modal-body { padding: 4px 16px 14px; }

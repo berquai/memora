@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest?v=4">
-  <link rel="stylesheet" href="assets/styles.css?v=3.7.1">
+  <link rel="stylesheet" href="assets/styles.css?v=3.7.2">
   <script>
     // Tema yanıp sönmesini önlemek için erken uygula (yerel veri anahtarı TakeCar-e döneminden kalma)
     (function () {
@@ -22,6 +22,15 @@
       try { t = (JSON.parse(localStorage.getItem('takecare.data') || '{}').settings || {}).theme || 'system'; } catch (e) {}
       if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       document.documentElement.setAttribute('data-theme', t);
+      // iPhone durum çubuğu: açık temalarda koyu yazılı düz şerit, koyu temalarda uygulama
+      // rengi çentiğin arkasına uzanır (iOS bu ayarı yalnızca açılışta okur).
+      var light = { light: 1, sand: 1, paper: 1 }[t];
+      var m = document.createElement('meta');
+      m.name = 'apple-mobile-web-app-status-bar-style';
+      m.content = light ? 'default' : 'black-translucent';
+      document.head.appendChild(m);
+      var bg = { light: '#f1eff9', dark: '#0e0b1a', carbon: '#0a0a0b', sand: '#f4efe6', ocean: '#071a24', dim: '#1c1d21', sage: '#1a1f1c', paper: '#e9e7e1', sunset: '#2b160c', forest: '#0e2417', burgundy: '#2a0d16' }[t];
+      if (bg) document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
     })();
   </script>
 </head>
@@ -120,10 +129,10 @@
     </defs>
   </svg>
 
-  <script src="assets/config.js?v=3.7.1"></script>
-  <script src="assets/i18n.js?v=3.7.1"></script>
-  <script src="assets/guide.js?v=3.7.1"></script>
-  <script src="assets/app.js?v=3.7.1"></script>
-  <script src="assets/sync.js?v=3.7.1"></script>
+  <script src="assets/config.js?v=3.7.2"></script>
+  <script src="assets/i18n.js?v=3.7.2"></script>
+  <script src="assets/guide.js?v=3.7.2"></script>
+  <script src="assets/app.js?v=3.7.2"></script>
+  <script src="assets/sync.js?v=3.7.2"></script>
 </body>
 </html>

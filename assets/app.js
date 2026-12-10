@@ -4,7 +4,7 @@
  */
 'use strict';
 (() => {
-  const APP = { name: 'Memora', version: '3.7.1', author: 'Berkay Çelik', year: 2026 };
+  const APP = { name: 'Memora', version: '3.7.2', author: 'Berkay Çelik', year: 2026 };
   // Yerel depo anahtarları eski (TakeCar-e) adlarıyla kalır: aynı tarayıcıdaki veriler kaybolmasın
   const LS_KEY = 'takecare.data';
   const CFG = window.MEMORA_CONFIG || {};
@@ -420,6 +420,10 @@
     let t = S.data.settings.theme || 'system';
     if (t === 'system') t = mq.matches ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', t);
+    // Tarayıcı / telefon üst şeridi seçili temanın zemin rengini alsın
+    const tc = document.querySelector('meta[name="theme-color"]');
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    if (tc && bg && tc.getAttribute('content') !== bg) tc.setAttribute('content', bg);
   }
   mq.addEventListener?.('change', () => { if (S.data.settings.theme === 'system') applyTheme(); });
 
